@@ -1,5 +1,6 @@
 export type CameraPreset = 'wide' | 'close' | 'aerial'
 export type TroupeMode = 'solo' | 'all' | 'mascots'
+export type SceneTheme = 'arena' | 'rostrum'
 
 /**
  * Standard postMessage protocol between the TV Lounge host and embedded stage iframes.
@@ -15,19 +16,22 @@ export type HostToStageMessage =
   | { source: typeof PROTOCOL_SOURCE_HOST; type: 'encore:set-camera'; preset: CameraPreset }
   | { source: typeof PROTOCOL_SOURCE_HOST; type: 'encore:cycle-camera' }
   | { source: typeof PROTOCOL_SOURCE_HOST; type: 'encore:cycle-troupe' }
+  | { source: typeof PROTOCOL_SOURCE_HOST; type: 'encore:set-scene'; scene: SceneTheme }
+  | { source: typeof PROTOCOL_SOURCE_HOST; type: 'encore:cycle-scene' }
   | { source: typeof PROTOCOL_SOURCE_HOST; type: 'encore:trigger-confetti' }
 
 export type StageToHostMessage =
   | {
       source: typeof PROTOCOL_SOURCE_STAGE
       type: 'encore:ready'
-      capabilities: Array<'audio' | 'camera' | 'troupe' | 'confetti'>
+      capabilities: Array<'audio' | 'camera' | 'troupe' | 'scene' | 'confetti'>
     }
   | {
       source: typeof PROTOCOL_SOURCE_STAGE
       type: 'encore:state'
       camera: CameraPreset
       troupe: TroupeMode
+      scene: SceneTheme
       muted: boolean
     }
 

@@ -1,9 +1,10 @@
 import { create } from 'zustand'
-import type { CameraPreset, TroupeMode } from '../protocol/remoteProtocol'
+import type { CameraPreset, SceneTheme, TroupeMode } from '../protocol/remoteProtocol'
 
 interface StageStoreState {
   started: boolean
   embedded: boolean
+  sceneTheme: SceneTheme
   cameraPreset: CameraPreset
   troupeMode: TroupeMode
   muted: boolean
@@ -12,6 +13,8 @@ interface StageStoreState {
   infoOpen: boolean
   activeCheer: string | null
   setStarted: (started: boolean) => void
+  setSceneTheme: (scene: SceneTheme) => void
+  cycleSceneTheme: () => void
   setCameraPreset: (preset: CameraPreset) => void
   cycleCameraPreset: () => void
   setTroupeMode: (mode: TroupeMode) => void
@@ -33,6 +36,9 @@ const params = getSearchParams()
 const embeddedParam = params.get('embedded') === '1'
 const autostartParam = params.get('autostart') === '1' || embeddedParam
 
+const initialSceneParam = params.get('scene')
+const initialScene: SceneTheme = initialSceneParam === 'rostrum' ? 'rostrum' : 'arena'
+
 const initialViewParam = params.get('view')
 const initialCamera: CameraPreset =
   initialViewParam === 'close' || initialViewParam === 'aerial' ? initialViewParam : 'wide'
@@ -43,10 +49,12 @@ const initialTroupe: TroupeMode =
 
 const CAMERA_ORDER: CameraPreset[] = ['wide', 'close', 'aerial']
 const TROUPE_ORDER: TroupeMode[] = ['solo', 'mascots', 'all']
+const SCENE_ORDER: SceneTheme[] = ['arena', 'rostrum']
 
 export const useStageStore = create<StageStoreState>((set) => ({
   started: autostartParam,
   embedded: embeddedParam,
+  sceneTheme: initialScene,
   cameraPreset: initialCamera,
   troupeMode: initialTroupe,
   muted: false,
@@ -56,6 +64,12 @@ export const useStageStore = create<StageStoreState>((set) => ({
   activeCheer: null,
 
   setStarted: (started) => set({ started }),
+  setSceneTheme: (sceneTheme) => set({ sceneTheme }),
+  cycleSceneTheme: () =>
+    set((state) => {
+      const idx = SCENE_ORDER.indexOf(state.sceneTheme)
+      return { sceneTheme: SCENE_ORDER[(idx + 1) % SCENE_ORDER.length] }
+    }),
   setCameraPreset: (cameraPreset) => set({ cameraPreset }),
   cycleCameraPreset: () =>
     set((state) => {

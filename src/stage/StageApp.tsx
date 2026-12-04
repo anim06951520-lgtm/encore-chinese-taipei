@@ -1,5 +1,16 @@
 import { Canvas } from '@react-three/fiber'
-import { Camera, ExternalLink, Info, Play, Sparkles, Users, Volume2, VolumeX, X } from 'lucide-react'
+import {
+  Camera,
+  ExternalLink,
+  Info,
+  Landmark,
+  Play,
+  Sparkles,
+  Users,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
 import { useCallback, useEffect, useRef } from 'react'
 import { synthEngine } from '../audio/synthEngine'
 import rawContent from '../data/stageContent.json'
@@ -7,6 +18,7 @@ import { ConfettiCanvasController } from '../lib/confetti'
 import { isHostMessage, postToHost } from '../protocol/remoteProtocol'
 import type { StageContentData } from '../types/channel'
 import { ArenaStageScene } from './scene/ArenaStageScene'
+import { RostrumStageScene } from './scene/RostrumStageScene'
 import { useStageStore } from './stageStore'
 
 const stageContent = rawContent as StageContentData
@@ -14,7 +26,7 @@ const stageContent = rawContent as StageContentData
 const CAMERA_LABEL = {
   wide: '全景視角',
   close: '舞台特寫',
-  aerial: '巨蛋俯瞰',
+  aerial: '高空俯瞰',
 } as const
 
 const TROUPE_LABEL = {
@@ -23,10 +35,16 @@ const TROUPE_LABEL = {
   all: '全員大舞團',
 } as const
 
+const SCENE_LABEL = {
+  arena: '場景：巨蛋派對',
+  rostrum: '場景：復古司令台',
+} as const
+
 export function StageApp() {
   const {
     started,
     embedded,
+    sceneTheme,
     cameraPreset,
     troupeMode,
     muted,
@@ -35,6 +53,8 @@ export function StageApp() {
     infoOpen,
     activeCheer,
     setStarted,
+    setSceneTheme,
+    cycleSceneTheme,
     setCameraPreset,
     cycleCameraPreset,
     cycleTroupeMode,
@@ -98,7 +118,7 @@ export function StageApp() {
     postToHost({
       source: 'encore-stage-client',
       type: 'encore:ready',
-      capabilities: ['audio', 'camera', 'troupe', 'confetti'],
+      capabilities: ['audio', 'camera', 'troupe', 'scene', 'confetti'],
     })
 
     const onMessage = (event: MessageEvent) => {
@@ -119,6 +139,12 @@ export function StageApp() {
         case 'encore:cycle-troupe':
           cycleTroupeMode()
           break
+        case 'encore:set-scene':
+          setSceneTheme(event.data.scene)
+          break
+        case 'encore:cycle-scene':
+          cycleSceneTheme()
+          break
         case 'encore:trigger-confetti':
           triggerEncoreConfetti()
           break
@@ -127,7 +153,16 @@ export function StageApp() {
 
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [setVolume, setMuted, setCameraPreset, cycleCameraPreset, cycleTroupeMode, triggerEncoreConfetti])
+  }, [
+    setVolume,
+    setMuted,
+    setCameraPreset,
+    cycleCameraPreset,
+    cycleTroupeMode,
+    setSceneTheme,
+    cycleSceneTheme,
+    triggerEncoreConfetti,
+  ])
 
   // Notify host whenever stage state changes
   useEffect(() => {
@@ -136,20 +171,28 @@ export function StageApp() {
       type: 'encore:state',
       camera: cameraPreset,
       troupe: troupeMode,
+      scene: sceneTheme,
       muted,
     })
-  }, [cameraPreset, troupeMode, muted])
+  }, [cameraPreset, troupeMode, sceneTheme, muted])
 
   return (
-    <div className="stage-root">
+    <div
+      className="stage-root"
+      style={{ backgroundColor: sceneTheme === 'rostrum' ? '#BEE0FA' : '#071122' }}
+    >
       <div className="stage-canvas-wrap">
         <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 5.2, 13.8], fov: 46 }}>
-          <ArenaStageScene
-            cameraPreset={cameraPreset}
-            troupeMode={troupeMode}
-            slogans={stageContent.arenaSlogans}
-            beatStep={beatStep}
-          />
+          {sceneTheme === 'rostrum' ? (
+            <RostrumStageScene cameraPreset={cameraPreset} troupeMode={troupeMode} />
+          ) : (
+            <ArenaStageScene
+              cameraPreset={cameraPreset}
+              troupeMode={troupeMode}
+              slogans={stageContent.arenaSlogans}
+              beatStep={beatStep}
+            />
+          )}
         </Canvas>
       </div>
 
@@ -157,7 +200,7 @@ export function StageApp() {
 
       {!started && (
         <div className="stage-start-overlay">
-          <span className="tv-intro-kicker">CH 2026 · 3D INTERACTIVE ARENA</span>
+          <span className="tv-intro-kicker">CH 2026 · 3D INTERACTIVE STAGE</span>
           <h1>{stageContent.stageTitle}</h1>
           <p>{stageContent.stageSubtitle}</p>
           <button
@@ -178,8 +221,14 @@ export function StageApp() {
           {!embedded && (
             <header className="stage-hud-top">
               <div className="stage-title-block">
-                <h1>{stageContent.stageTitle}</h1>
-                <span>{stageContent.stageSubtitle}</span>
+                <h1>
+                  {sceneTheme === 'rostrum' ? '復古公共集會司令台' : stageContent.stageTitle}
+                </h1>
+                <span>
+                  {sceneTheme === 'rostrum'
+                    ? '解嚴前經典司令台 × 深紅布簾與國旗海應援'
+                    : stageContent.stageSubtitle}
+                </span>
               </div>
               <a
                 href="../"
@@ -195,6 +244,19 @@ export function StageApp() {
 
           <div className="stage-controls-bar" role="toolbar" aria-label="舞台互動控制">
             <button
+              id="btn-stage-scene-toggle"
+              type="button"
+              className="stage-pill-btn is-accent"
+              onClick={() => {
+                synthEngine.playClick()
+                cycleSceneTheme()
+              }}
+            >
+              <Landmark size={15} />
+              {SCENE_LABEL[sceneTheme]}
+            </button>
+
+            <button
               id="btn-stage-encore-confetti"
               type="button"
               className="stage-pill-btn is-gold"
@@ -207,7 +269,7 @@ export function StageApp() {
             <button
               id="btn-stage-troupe-toggle"
               type="button"
-              className="stage-pill-btn is-accent"
+              className="stage-pill-btn"
               onClick={cycleTroupeMode}
             >
               <Users size={15} />

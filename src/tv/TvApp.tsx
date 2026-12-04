@@ -291,6 +291,13 @@ export function TvApp() {
               synthEngine.playClick()
               setPower('off')
             }}
+            onStageScene={() => {
+              synthEngine.playClick()
+              postToStage(iframeRef.current, {
+                source: 'encore-tv-host',
+                type: 'encore:cycle-scene',
+              })
+            }}
             onStageCamera={() => {
               synthEngine.playClick()
               postToStage(iframeRef.current, {

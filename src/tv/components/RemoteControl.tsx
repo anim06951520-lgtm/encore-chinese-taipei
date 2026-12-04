@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Grid,
   Info,
+  Landmark,
   Power,
   Sparkles,
   Tv,
@@ -28,6 +29,7 @@ interface RemoteControlProps {
   onOpenWall: () => void
   onOpenInfo: () => void
   onPowerOff: () => void
+  onStageScene: () => void
   onStageCamera: () => void
   onStageTroupe: () => void
   onStageConfetti: () => void
@@ -47,6 +49,7 @@ export function RemoteControl({
   onOpenWall,
   onOpenInfo,
   onPowerOff,
+  onStageScene,
   onStageCamera,
   onStageTroupe,
   onStageConfetti,
@@ -169,6 +172,15 @@ export function RemoteControl({
           <>
             <div className="remote-section-label">Stage Link · 舞台遙控</div>
             <div className="remote-stage-row">
+              <button
+                id="btn-stage-scene"
+                type="button"
+                className="remote-stage-btn"
+                onClick={onStageScene}
+              >
+                <Landmark size={14} />
+                場景
+              </button>
               <button
                 id="btn-stage-camera"
                 type="button"

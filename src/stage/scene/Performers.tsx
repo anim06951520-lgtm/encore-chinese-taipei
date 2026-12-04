@@ -1,7 +1,8 @@
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
-import type { Group } from 'three'
-import type { TroupeMode } from '../../protocol/remoteProtocol'
+import { useEffect, useMemo, useRef } from 'react'
+import { DoubleSide, type Group } from 'three'
+import type { SceneTheme, TroupeMode } from '../../protocol/remoteProtocol'
+import { createRocFlagTexture } from './rostrumTextures'
 
 interface PerformerConfig {
   id: string
@@ -91,7 +92,15 @@ const CITIZEN_TROUPE: PerformerConfig[] = [
   },
 ]
 
-function StylizedPerformer({ config }: { config: PerformerConfig }) {
+function StylizedPerformer({
+  config,
+  sceneTheme,
+  flagTexture,
+}: {
+  config: PerformerConfig
+  sceneTheme: SceneTheme
+  flagTexture: ReturnType<typeof createRocFlagTexture>
+}) {
   const rootRef = useRef<Group | null>(null)
   const leftArmRef = useRef<Group | null>(null)
   const rightArmRef = useRef<Group | null>(null)
@@ -116,6 +125,7 @@ function StylizedPerformer({ config }: { config: PerformerConfig }) {
   })
 
   const s = config.scale ?? 1
+  const isRostrum = sceneTheme === 'rostrum'
 
   return (
     <group ref={rootRef} position={config.position} scale={[s, s, s]}>
@@ -145,32 +155,58 @@ function StylizedPerformer({ config }: { config: PerformerConfig }) {
         <meshToonMaterial color="#162134" />
       </mesh>
 
-      {/* Left Arm + Glowstick */}
+      {/* Left Arm + Glowstick (Arena) or Mini ROC Flag (Rostrum) */}
       <group ref={leftArmRef} position={[-0.42, 1.24, 0]}>
         <mesh position={[0, -0.22, 0]} castShadow>
           <capsuleGeometry args={[0.09, 0.34, 6, 12]} />
           <meshToonMaterial color={config.bodyColor} />
         </mesh>
-        <mesh position={[0, -0.52, 0.1]} rotation={[0.4, 0, 0]}>
-          <cylinderGeometry args={[0.035, 0.035, 0.42, 10]} />
-          <meshStandardMaterial color="#3CE3B4" emissive="#3CE3B4" emissiveIntensity={1.5} />
-        </mesh>
+        {isRostrum ? (
+          <group position={[0, -0.5, 0.08]} rotation={[0.35, 0, 0]}>
+            <mesh>
+              <cylinderGeometry args={[0.016, 0.016, 0.52, 8]} />
+              <meshStandardMaterial color="#f5f2eb" />
+            </mesh>
+            <mesh position={[0.16, 0.14, 0]}>
+              <planeGeometry args={[0.3, 0.2]} />
+              <meshStandardMaterial map={flagTexture} side={DoubleSide} roughness={0.5} />
+            </mesh>
+          </group>
+        ) : (
+          <mesh position={[0, -0.52, 0.1]} rotation={[0.4, 0, 0]}>
+            <cylinderGeometry args={[0.035, 0.035, 0.42, 10]} />
+            <meshStandardMaterial color="#3CE3B4" emissive="#3CE3B4" emissiveIntensity={1.5} />
+          </mesh>
+        )}
       </group>
 
-      {/* Right Arm + Glowstick / Microphone */}
+      {/* Right Arm + Glowstick (Arena) or Mini ROC Flag (Rostrum) */}
       <group ref={rightArmRef} position={[0.42, 1.24, 0]}>
         <mesh position={[0, -0.22, 0]} castShadow>
           <capsuleGeometry args={[0.09, 0.34, 6, 12]} />
           <meshToonMaterial color={config.bodyColor} />
         </mesh>
-        <mesh position={[0, -0.52, 0.1]} rotation={[0.4, 0, 0]}>
-          <cylinderGeometry args={[0.035, 0.035, 0.42, 10]} />
-          <meshStandardMaterial
-            color={config.kind === 'lead' ? '#F5A623' : '#D92B3A'}
-            emissive={config.kind === 'lead' ? '#F5A623' : '#D92B3A'}
-            emissiveIntensity={1.5}
-          />
-        </mesh>
+        {isRostrum ? (
+          <group position={[0, -0.5, 0.08]} rotation={[0.35, 0, 0]}>
+            <mesh>
+              <cylinderGeometry args={[0.016, 0.016, 0.52, 8]} />
+              <meshStandardMaterial color="#f5f2eb" />
+            </mesh>
+            <mesh position={[0.16, 0.14, 0]}>
+              <planeGeometry args={[0.3, 0.2]} />
+              <meshStandardMaterial map={flagTexture} side={DoubleSide} roughness={0.5} />
+            </mesh>
+          </group>
+        ) : (
+          <mesh position={[0, -0.52, 0.1]} rotation={[0.4, 0, 0]}>
+            <cylinderGeometry args={[0.035, 0.035, 0.42, 10]} />
+            <meshStandardMaterial
+              color={config.kind === 'lead' ? '#F5A623' : '#D92B3A'}
+              emissive={config.kind === 'lead' ? '#F5A623' : '#D92B3A'}
+              emissiveIntensity={1.5}
+            />
+          </mesh>
+        )}
       </group>
 
       {/* Head */}
@@ -248,7 +284,19 @@ function StylizedPerformer({ config }: { config: PerformerConfig }) {
   )
 }
 
-export function Performers({ troupeMode }: { troupeMode: TroupeMode }) {
+export function Performers({
+  troupeMode,
+  sceneTheme = 'arena',
+}: {
+  troupeMode: TroupeMode
+  sceneTheme?: SceneTheme
+}) {
+  const flagTexture = useMemo(() => createRocFlagTexture(256, 170), [])
+
+  useEffect(() => {
+    return () => flagTexture.dispose()
+  }, [flagTexture])
+
   const activeList: PerformerConfig[] =
     troupeMode === 'solo'
       ? [LEAD_PERFORMER]
@@ -259,7 +307,12 @@ export function Performers({ troupeMode }: { troupeMode: TroupeMode }) {
   return (
     <group>
       {activeList.map((config) => (
-        <StylizedPerformer key={config.id} config={config} />
+        <StylizedPerformer
+          key={config.id}
+          config={config}
+          sceneTheme={sceneTheme}
+          flagTexture={flagTexture}
+        />
       ))}
     </group>
   )
