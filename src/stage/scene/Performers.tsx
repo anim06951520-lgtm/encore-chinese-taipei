@@ -1,8 +1,8 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { DoubleSide, type Group } from 'three'
+import { type CanvasTexture, DoubleSide, type Group } from 'three'
 import type { SceneTheme, TroupeMode } from '../../protocol/remoteProtocol'
-import { createRocFlagTexture } from './rostrumTextures'
+import { createNationalEmblemTexture, createRocFlagTexture } from './rostrumTextures'
 
 interface PerformerConfig {
   id: string
@@ -92,14 +92,22 @@ const CITIZEN_TROUPE: PerformerConfig[] = [
   },
 ]
 
+const NRA_TUNIC = '#6E724C'
+const NRA_TUNIC_DARK = '#595D3C'
+const NRA_LEATHER = '#4A2B18'
+const NRA_BRASS = '#E0B245'
+const NRA_COLLAR_RED = '#A31F24'
+
 function StylizedPerformer({
   config,
   sceneTheme,
   flagTexture,
+  emblemTexture,
 }: {
   config: PerformerConfig
   sceneTheme: SceneTheme
-  flagTexture: ReturnType<typeof createRocFlagTexture>
+  flagTexture: CanvasTexture
+  emblemTexture: CanvasTexture
 }) {
   const rootRef = useRef<Group | null>(null)
   const leftArmRef = useRef<Group | null>(null)
@@ -126,40 +134,121 @@ function StylizedPerformer({
 
   const s = config.scale ?? 1
   const isRostrum = sceneTheme === 'rostrum'
+  const isMilitaryLead = isRostrum && config.kind === 'lead'
+  const tunicColor = isMilitaryLead ? NRA_TUNIC : config.bodyColor
+  const legColor = isMilitaryLead ? NRA_TUNIC_DARK : '#162134'
 
   return (
     <group ref={rootRef} position={config.position} scale={[s, s, s]}>
       {/* Torso */}
       <mesh position={[0, 0.95, 0]} castShadow>
         <capsuleGeometry args={[0.32, 0.56, 8, 16]} />
-        <meshToonMaterial color={config.bodyColor} />
+        <meshToonMaterial color={tunicColor} />
       </mesh>
 
-      {/* Jersey Stripe / Taiwan Black Bear V-chest mark */}
-      <mesh position={[0, 1.0, 0.28]} rotation={[0, 0, config.kind === 'bear' ? Math.PI : 0]}>
-        {config.kind === 'bear' ? (
-          <coneGeometry args={[0.18, 0.22, 3]} />
-        ) : (
-          <boxGeometry args={[0.38, 0.14, 0.08]} />
-        )}
-        <meshStandardMaterial color={config.accentColor} emissive={config.accentColor} emissiveIntensity={0.18} />
-      </mesh>
+      {/* National Revolutionary Army Uniform Details (Rostrum Lead) vs Jersey Stripe */}
+      {isMilitaryLead ? (
+        <group>
+          {/* High stand military collar (立領) with red/gold collar tabs */}
+          <mesh position={[0, 1.37, 0]}>
+            <cylinderGeometry args={[0.17, 0.2, 0.14, 16]} />
+            <meshToonMaterial color={NRA_TUNIC_DARK} />
+          </mesh>
+          <mesh position={[-0.08, 1.37, 0.165]} rotation={[0, -0.35, 0]}>
+            <boxGeometry args={[0.09, 0.065, 0.025]} />
+            <meshStandardMaterial color={NRA_COLLAR_RED} />
+          </mesh>
+          <mesh position={[0.08, 1.37, 0.165]} rotation={[0, 0.35, 0]}>
+            <boxGeometry args={[0.09, 0.065, 0.025]} />
+            <meshStandardMaterial color={NRA_COLLAR_RED} />
+          </mesh>
 
-      {/* Legs */}
+          {/* Shoulder epaulettes (肩章) */}
+          {[-1, 1].map((side) => (
+            <mesh key={side} position={[side * 0.28, 1.31, 0]} rotation={[0, 0, side * -0.25]}>
+              <boxGeometry args={[0.18, 0.04, 0.11]} />
+              <meshStandardMaterial color={NRA_COLLAR_RED} />
+            </mesh>
+          ))}
+
+          {/* Chest pockets */}
+          {[-0.14, 0.14].map((xPos) => (
+            <mesh key={xPos} position={[xPos, 1.07, 0.3]}>
+              <boxGeometry args={[0.14, 0.14, 0.035]} />
+              <meshToonMaterial color={NRA_TUNIC_DARK} />
+            </mesh>
+          ))}
+
+          {/* Brass tunic buttons */}
+          {[1.18, 1.04, 0.9].map((yPos) => (
+            <mesh key={yPos} position={[0, yPos, 0.325]}>
+              <sphereGeometry args={[0.024, 8, 8]} />
+              <meshStandardMaterial color={NRA_BRASS} metalness={0.65} roughness={0.3} />
+            </mesh>
+          ))}
+
+          {/* Sam Browne leather waist belt & brass buckle (武裝腰帶) */}
+          <mesh position={[0, 0.74, 0]}>
+            <cylinderGeometry args={[0.335, 0.335, 0.09, 20]} />
+            <meshStandardMaterial color={NRA_LEATHER} roughness={0.65} />
+          </mesh>
+          <mesh position={[0, 0.74, 0.335]}>
+            <boxGeometry args={[0.11, 0.095, 0.03]} />
+            <meshStandardMaterial color={NRA_BRASS} metalness={0.7} roughness={0.28} />
+          </mesh>
+
+          {/* Diagonal leather cross-strap (斜背武裝帶) */}
+          <mesh position={[0, 1.03, 0.27]} rotation={[0, 0, -0.58]}>
+            <boxGeometry args={[0.065, 0.74, 0.06]} />
+            <meshStandardMaterial color={NRA_LEATHER} roughness={0.65} />
+          </mesh>
+          <mesh position={[0, 1.03, -0.27]} rotation={[0, 0, 0.58]}>
+            <boxGeometry args={[0.065, 0.74, 0.06]} />
+            <meshStandardMaterial color={NRA_LEATHER} roughness={0.65} />
+          </mesh>
+        </group>
+      ) : (
+        <mesh position={[0, 1.0, 0.28]} rotation={[0, 0, config.kind === 'bear' ? Math.PI : 0]}>
+          {config.kind === 'bear' ? (
+            <coneGeometry args={[0.18, 0.22, 3]} />
+          ) : (
+            <boxGeometry args={[0.38, 0.14, 0.08]} />
+          )}
+          <meshStandardMaterial
+            color={config.accentColor}
+            emissive={config.accentColor}
+            emissiveIntensity={0.18}
+          />
+        </mesh>
+      )}
+
+      {/* Legs & Military Boots */}
       <mesh position={[-0.14, 0.34, 0]} castShadow>
         <capsuleGeometry args={[0.1, 0.36, 6, 12]} />
-        <meshToonMaterial color="#162134" />
+        <meshToonMaterial color={legColor} />
       </mesh>
       <mesh position={[0.14, 0.34, 0]} castShadow>
         <capsuleGeometry args={[0.1, 0.36, 6, 12]} />
-        <meshToonMaterial color="#162134" />
+        <meshToonMaterial color={legColor} />
       </mesh>
+      {isMilitaryLead && (
+        <>
+          <mesh position={[-0.14, 0.12, 0.03]}>
+            <cylinderGeometry args={[0.108, 0.112, 0.22, 12]} />
+            <meshStandardMaterial color="#2A1D15" roughness={0.55} />
+          </mesh>
+          <mesh position={[0.14, 0.12, 0.03]}>
+            <cylinderGeometry args={[0.108, 0.112, 0.22, 12]} />
+            <meshStandardMaterial color="#2A1D15" roughness={0.55} />
+          </mesh>
+        </>
+      )}
 
       {/* Left Arm + Glowstick (Arena) or Mini ROC Flag (Rostrum) */}
       <group ref={leftArmRef} position={[-0.42, 1.24, 0]}>
         <mesh position={[0, -0.22, 0]} castShadow>
           <capsuleGeometry args={[0.09, 0.34, 6, 12]} />
-          <meshToonMaterial color={config.bodyColor} />
+          <meshToonMaterial color={tunicColor} />
         </mesh>
         {isRostrum ? (
           <group position={[0, -0.5, 0.08]} rotation={[0.35, 0, 0]}>
@@ -184,7 +273,7 @@ function StylizedPerformer({
       <group ref={rightArmRef} position={[0.42, 1.24, 0]}>
         <mesh position={[0, -0.22, 0]} castShadow>
           <capsuleGeometry args={[0.09, 0.34, 6, 12]} />
-          <meshToonMaterial color={config.bodyColor} />
+          <meshToonMaterial color={tunicColor} />
         </mesh>
         {isRostrum ? (
           <group position={[0, -0.5, 0.08]} rotation={[0.35, 0, 0]}>
@@ -210,31 +299,73 @@ function StylizedPerformer({
       </group>
 
       {/* Head */}
-      <group ref={headRef} position={[0, 1.66, 0]}>
+      <group ref={headRef} position={[0, 1.68, 0]}>
         <mesh castShadow>
           <sphereGeometry args={[0.31, 20, 20]} />
           <meshToonMaterial color={config.headColor} />
         </mesh>
 
         {/* Eyes */}
-        <mesh position={[-0.1, 0.04, 0.27]}>
+        <mesh position={[-0.1, 0.02, 0.275]}>
           <sphereGeometry args={[0.035, 10, 10]} />
           <meshBasicMaterial color="#0b1018" />
         </mesh>
-        <mesh position={[0.1, 0.04, 0.27]}>
+        <mesh position={[0.1, 0.02, 0.275]}>
           <sphereGeometry args={[0.035, 10, 10]} />
           <meshBasicMaterial color="#0b1018" />
         </mesh>
 
-        {/* Cap for Lead & Fans */}
-        {(config.kind === 'lead' || config.kind === 'fan') && (
-          <group position={[0, 0.16, 0]}>
-            <mesh>
-              <cylinderGeometry args={[0.32, 0.33, 0.18, 18]} />
+        {/* Military Peaked Cap with National Emblem (Rostrum Lead) */}
+        {isMilitaryLead && (
+          <group position={[0, 0.05, 0]}>
+            {/* Snug cap headband covering upper brow */}
+            <mesh position={[0, 0.12, 0]}>
+              <cylinderGeometry args={[0.325, 0.325, 0.14, 22]} />
+              <meshToonMaterial color={NRA_TUNIC_DARK} />
+            </mesh>
+            {/* Gold officer chinstrap band */}
+            <mesh position={[0, 0.085, 0.02]}>
+              <cylinderGeometry args={[0.33, 0.33, 0.032, 22]} />
+              <meshStandardMaterial color={NRA_BRASS} metalness={0.6} roughness={0.32} />
+            </mesh>
+            {/* Flared flat-top peaked cap crown cleanly enclosing top of head (reaches y = 0.38 > 0.31) */}
+            <mesh position={[0, 0.24, -0.01]} castShadow>
+              <cylinderGeometry args={[0.39, 0.325, 0.18, 24]} />
+              <meshToonMaterial color={NRA_TUNIC} />
+            </mesh>
+            {/* Cap top dome cover */}
+            <mesh position={[0, 0.33, -0.01]} scale={[1, 0.24, 1]}>
+              <sphereGeometry args={[0.388, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              <meshToonMaterial color={NRA_TUNIC} />
+            </mesh>
+            {/* Glossy dark military visor peak */}
+            <mesh position={[0, 0.068, 0.26]} rotation={[0.18, 0, 0]}>
+              <cylinderGeometry args={[0.24, 0.26, 0.032, 16, 1, false, -Math.PI / 2, Math.PI]} />
+              <meshStandardMaterial color="#1A1816" roughness={0.32} metalness={0.25} />
+            </mesh>
+            {/* Crisp Round Blue-Sky White-Sun National Emblem (國徽) on Front Center */}
+            <mesh position={[0, 0.23, 0.365]} rotation={[-0.22, 0, 0]}>
+              <circleGeometry args={[0.082, 24]} />
+              <meshStandardMaterial map={emblemTexture} roughness={0.35} />
+            </mesh>
+          </group>
+        )}
+
+        {/* Fitted Baseball Cap (Arena Lead & Fans) — dome completely covers the 0.31 head sphere */}
+        {!isMilitaryLead && (config.kind === 'lead' || config.kind === 'fan') && (
+          <group position={[0, 0.04, 0]}>
+            <mesh castShadow>
+              <sphereGeometry args={[0.335, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.56]} />
               <meshToonMaterial color={config.kind === 'lead' ? '#0052B4' : config.bodyColor} />
             </mesh>
-            <mesh position={[0, -0.06, 0.22]} rotation={[0.14, 0, 0]}>
-              <boxGeometry args={[0.38, 0.05, 0.28]} />
+            {/* Top cap button */}
+            <mesh position={[0, 0.34, 0]}>
+              <sphereGeometry args={[0.038, 10, 10]} />
+              <meshToonMaterial color={config.accentColor} />
+            </mesh>
+            {/* Curved front visor brim */}
+            <mesh position={[0, 0.055, 0.24]} rotation={[0.16, 0, 0]}>
+              <boxGeometry args={[0.42, 0.045, 0.28]} />
               <meshToonMaterial color={config.accentColor} />
             </mesh>
           </group>
@@ -292,10 +423,14 @@ export function Performers({
   sceneTheme?: SceneTheme
 }) {
   const flagTexture = useMemo(() => createRocFlagTexture(256, 170), [])
+  const emblemTexture = useMemo(() => createNationalEmblemTexture(), [])
 
   useEffect(() => {
-    return () => flagTexture.dispose()
-  }, [flagTexture])
+    return () => {
+      flagTexture.dispose()
+      emblemTexture.dispose()
+    }
+  }, [flagTexture, emblemTexture])
 
   const activeList: PerformerConfig[] =
     troupeMode === 'solo'
@@ -312,6 +447,7 @@ export function Performers({
           config={config}
           sceneTheme={sceneTheme}
           flagTexture={flagTexture}
+          emblemTexture={emblemTexture}
         />
       ))}
     </group>

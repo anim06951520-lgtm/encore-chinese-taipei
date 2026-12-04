@@ -65,30 +65,33 @@ export function createRocFlagTexture(width = 960, height = 640): CanvasTexture {
 }
 
 /**
- * Generates a vertically draped ceremonial ROC flag texture for the standing floor flags
- * flanking both sides of the rostrum (strictly ONE blue canton & white sun per flag).
+ * Generates a single seamless 360-degree vertically draped ceremonial ROC flag texture
+ * so the standing flag wraps continuously with ZERO seam and strictly ONE white sun on the front.
  */
-export function createDrapedStandingFlagTexture(): CanvasTexture {
-  const width = 320
+export function createSeamlessDrapedFlagTexture(): CanvasTexture {
+  const width = 640
   const height = 840
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
   const ctx = canvas.getContext('2d')!
 
-  // Vertical crimson draped cloth base
-  ctx.fillStyle = '#CF1D17'
+  // Continuous deep crimson silk ground across full 360° wrap
+  ctx.fillStyle = '#CE1C16'
   ctx.fillRect(0, 0, width, height)
 
-  // Single upper blue canton draped cleanly down the front fold
+  // Single upper blue canton positioned strictly on the front-facing sector (center u = 0.5)
+  const cantonW = width * 0.28
+  const cantonH = height * 0.32
+  const cantonX = width * 0.36
   ctx.fillStyle = '#00008B'
-  ctx.fillRect(0, 0, width * 0.58, height * 0.34)
+  ctx.fillRect(cantonX, 0, cantonW, cantonH)
 
-  // Single 12-ray white sun centered in the upper canton
-  const cx = width * 0.29
-  const cy = height * 0.165
-  const outerR = 46
-  const innerR = 24
+  // Single 12-ray white sun centered inside the front blue canton
+  const cx = cantonX + cantonW / 2
+  const cy = cantonH * 0.5
+  const outerR = 44
+  const innerR = 23
   ctx.fillStyle = '#FFFFFF'
   ctx.beginPath()
   for (let i = 0; i < 24; i++) {
@@ -112,51 +115,81 @@ export function createDrapedStandingFlagTexture(): CanvasTexture {
   ctx.fillStyle = '#FFFFFF'
   ctx.fill()
 
-  // Realistic vertical silk fold shading across the hanging cloth
-  const folds = ctx.createLinearGradient(0, 0, width, 0)
-  folds.addColorStop(0.0, 'rgba(0,0,0,0.3)')
-  folds.addColorStop(0.16, 'rgba(255,255,255,0.12)')
-  folds.addColorStop(0.34, 'rgba(0,0,0,0.24)')
-  folds.addColorStop(0.54, 'rgba(255,255,255,0.1)')
-  folds.addColorStop(0.76, 'rgba(0,0,0,0.22)')
-  folds.addColorStop(1.0, 'rgba(0,0,0,0.34)')
-  ctx.fillStyle = folds
-  ctx.fillRect(0, 0, width, height)
+  // Periodic vertical silk fold shading (matches seamlessly at u = 0 and u = 1)
+  const foldCount = 6
+  const foldWidth = width / foldCount
+  for (let i = 0; i < foldCount; i++) {
+    const x0 = i * foldWidth
+    const grad = ctx.createLinearGradient(x0, 0, x0 + foldWidth, 0)
+    grad.addColorStop(0.0, 'rgba(0,0,0,0.22)')
+    grad.addColorStop(0.35, 'rgba(255,255,255,0.08)')
+    grad.addColorStop(0.7, 'rgba(0,0,0,0.16)')
+    grad.addColorStop(1.0, 'rgba(0,0,0,0.22)')
+    ctx.fillStyle = grad
+    ctx.fillRect(x0, 0, foldWidth, height)
+  }
 
-  // Gold ceremonial trim along bottom hem
-  ctx.fillStyle = '#DFAD42'
-  ctx.fillRect(0, height - 20, width, 20)
+  // Continuous golden ceremonial fringe hem along the bottom
+  ctx.fillStyle = '#E0AE42'
+  ctx.fillRect(0, height - 22, width, 22)
 
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
+  texture.wrapS = RepeatWrapping
   return texture
 }
 
 /**
- * Generates a pure crimson draped silk fold texture (no canton/sun) used for the
- * secondary rear hanging fold of standing ceremonial flags so only ONE white sun appears.
+ * Generates a crisp circular Blue Sky with 12-Ray White Sun National Emblem (國徽)
+ * for the vintage military cap.
  */
-export function createDrapedCrimsonTailTexture(): CanvasTexture {
-  const width = 256
-  const height = 768
+export function createNationalEmblemTexture(): CanvasTexture {
+  const size = 256
   const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
+  canvas.width = size
+  canvas.height = size
   const ctx = canvas.getContext('2d')!
 
-  ctx.fillStyle = '#B81813'
-  ctx.fillRect(0, 0, width, height)
+  const cx = size / 2
+  const cy = size / 2
 
-  const folds = ctx.createLinearGradient(0, 0, width, 0)
-  folds.addColorStop(0, 'rgba(0,0,0,0.36)')
-  folds.addColorStop(0.35, 'rgba(255,255,255,0.08)')
-  folds.addColorStop(0.7, 'rgba(0,0,0,0.28)')
-  folds.addColorStop(1, 'rgba(0,0,0,0.4)')
-  ctx.fillStyle = folds
-  ctx.fillRect(0, 0, width, height)
+  // Gold outer bezel ring
+  ctx.beginPath()
+  ctx.arc(cx, cy, 122, 0, Math.PI * 2)
+  ctx.fillStyle = '#DFB145'
+  ctx.fill()
 
-  ctx.fillStyle = '#D4A13B'
-  ctx.fillRect(0, height - 18, width, 18)
+  // Deep navy blue circular ground
+  ctx.beginPath()
+  ctx.arc(cx, cy, 110, 0, Math.PI * 2)
+  ctx.fillStyle = '#00008B'
+  ctx.fill()
+
+  // 12-pointed white sun
+  const outerR = 94
+  const innerR = 49
+  ctx.fillStyle = '#FFFFFF'
+  ctx.beginPath()
+  for (let i = 0; i < 24; i++) {
+    const angle = (i * Math.PI) / 12 - Math.PI / 2
+    const r = i % 2 === 0 ? outerR : innerR
+    const x = cx + Math.cos(angle) * r
+    const y = cy + Math.sin(angle) * r
+    if (i === 0) ctx.moveTo(x, y)
+    else ctx.lineTo(x, y)
+  }
+  ctx.closePath()
+  ctx.fill()
+
+  ctx.beginPath()
+  ctx.arc(cx, cy, outerR * 0.56, 0, Math.PI * 2)
+  ctx.fillStyle = '#00008B'
+  ctx.fill()
+
+  ctx.beginPath()
+  ctx.arc(cx, cy, outerR * 0.48, 0, Math.PI * 2)
+  ctx.fillStyle = '#FFFFFF'
+  ctx.fill()
 
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
