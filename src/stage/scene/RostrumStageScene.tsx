@@ -1,14 +1,16 @@
 import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { DoubleSide, type Group, type Mesh, Vector3 } from 'three'
+import { type CanvasTexture, DoubleSide, type Group, type Mesh, Vector3 } from 'three'
 import type { CameraPreset, TroupeMode } from '../../protocol/remoteProtocol'
 import { CrowdWave } from './CrowdWave'
 import { Performers } from './Performers'
 import {
+  createDrapedStandingFlagTexture,
   createPlazaGroundTexture,
   createRocFlagTexture,
   createSunYatSenPortraitTexture,
+  createValanceBannerTexture,
   createWillPlaqueTexture,
 } from './rostrumTextures'
 
@@ -18,9 +20,9 @@ interface RostrumStageSceneProps {
 }
 
 const CAMERA_TARGETS: Record<CameraPreset, { pos: [number, number, number]; look: [number, number, number] }> = {
-  wide: { pos: [0, 4.9, 13.8], look: [0, 2.7, -1.0] },
-  close: { pos: [0.3, 3.1, 6.8], look: [0, 2.8, -2.0] },
-  aerial: { pos: [9.5, 11.2, 14.5], look: [0, 1.8, -0.5] },
+  wide: { pos: [0, 5.2, 15.2], look: [0, 3.4, -1.2] },
+  close: { pos: [0.25, 3.6, 8.2], look: [0, 3.6, -2.6] },
+  aerial: { pos: [10.5, 11.8, 15.6], look: [0, 2.4, -0.8] },
 }
 
 function RostrumCameraRig({ preset }: { preset: CameraPreset }) {
@@ -51,10 +53,10 @@ function DriftingClouds() {
   const groupRef = useRef<Group | null>(null)
   const clouds = useMemo(
     () => [
-      { pos: [-14, 12.5, -18] as [number, number, number], scale: 1.4 },
-      { pos: [-4, 14.2, -22] as [number, number, number], scale: 1.75 },
-      { pos: [11, 13.0, -19] as [number, number, number], scale: 1.55 },
-      { pos: [19, 11.2, -16] as [number, number, number], scale: 1.2 },
+      { pos: [-15, 13.5, -19] as [number, number, number], scale: 1.4 },
+      { pos: [-4, 15.2, -23] as [number, number, number], scale: 1.75 },
+      { pos: [11, 13.8, -20] as [number, number, number], scale: 1.55 },
+      { pos: [20, 12.0, -17] as [number, number, number], scale: 1.2 },
     ],
     [],
   )
@@ -104,17 +106,14 @@ function VintageHornSpeaker({ position, rotationY }: { position: [number, number
 function PottedPlant({ position }: { position: [number, number, number] }) {
   return (
     <group position={position}>
-      {/* Terracotta pot */}
       <mesh position={[0, 0.18, 0]} castShadow>
         <cylinderGeometry args={[0.24, 0.18, 0.36, 12]} />
         <meshStandardMaterial color="#A8573B" roughness={0.85} />
       </mesh>
-      {/* Green foliage */}
       <mesh position={[0, 0.48, 0]} castShadow>
         <dodecahedronGeometry args={[0.3, 0]} />
         <meshToonMaterial color="#2F6E3E" />
       </mesh>
-      {/* Red festive blossoms */}
       <mesh position={[-0.1, 0.64, 0.12]}>
         <sphereGeometry args={[0.075, 8, 8]} />
         <meshToonMaterial color="#D62828" />
@@ -128,13 +127,85 @@ function PottedPlant({ position }: { position: [number, number, number] }) {
 }
 
 /**
- * Classic pre-1987 Taiwan public assembly rostrum (解嚴前台灣公共集會司令台):
- * Bright sunlit plaza, washed-concrete canopy & symmetrical staircases,
- * deep crimson pleated velvet curtain displaying the ROC National Flag,
- * framed portrait of Dr. Sun Yat-sen, and symbolic ink-block Sun Yat-sen's Will plaque.
+ * Ceremonial standing floor flagpole with naturally draped vertical ROC flag cloth,
+ * heavy turned pedestal base, golden spear finial, and hanging gold tassel cords.
+ */
+function StandingDrapedFlag({
+  position,
+  rotationY = 0,
+  drapedTexture,
+}: {
+  position: [number, number, number]
+  rotationY?: number
+  drapedTexture: CanvasTexture
+}) {
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {/* Heavy turned ceremonial floor base */}
+      <mesh position={[0, 0.06, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.28, 0.34, 0.12, 16]} />
+        <meshStandardMaterial color="#5A331C" roughness={0.62} />
+      </mesh>
+      <mesh position={[0, 0.16, 0]} castShadow>
+        <cylinderGeometry args={[0.12, 0.2, 0.1, 14]} />
+        <meshStandardMaterial color="#C8983C" metalness={0.6} roughness={0.32} />
+      </mesh>
+
+      {/* Tall polished ceremonial pole */}
+      <mesh position={[0, 2.42, 0]} castShadow>
+        <cylinderGeometry args={[0.036, 0.044, 4.65, 12]} />
+        <meshStandardMaterial color="#E6D2A2" metalness={0.35} roughness={0.38} />
+      </mesh>
+
+      {/* Golden spear finial at the top */}
+      <mesh position={[0, 4.78, 0]}>
+        <sphereGeometry args={[0.075, 12, 12]} />
+        <meshStandardMaterial color="#E2B248" metalness={0.72} roughness={0.25} />
+      </mesh>
+      <mesh position={[0, 4.96, 0]}>
+        <coneGeometry args={[0.068, 0.28, 10]} />
+        <meshStandardMaterial color="#E8BE5A" metalness={0.75} roughness={0.24} />
+      </mesh>
+
+      {/* Golden ceremonial cord & tassels */}
+      <mesh position={[0.09, 4.28, 0.04]} rotation={[0, 0, -0.14]}>
+        <cylinderGeometry args={[0.012, 0.012, 0.85, 6]} />
+        <meshStandardMaterial color="#E3B346" roughness={0.4} />
+      </mesh>
+      <mesh position={[0.15, 3.84, 0.04]}>
+        <coneGeometry args={[0.048, 0.16, 8]} />
+        <meshStandardMaterial color="#E8BD5A" roughness={0.4} />
+      </mesh>
+
+      {/* Naturally draped vertical hanging flag folds (curved tapered cylinder + side fold) */}
+      <group position={[0.12, 2.86, 0.04]} rotation={[0, 0.22, -0.05]}>
+        <mesh castShadow>
+          <cylinderGeometry args={[0.2, 0.36, 3.35, 16, 1, true, -Math.PI * 0.72, Math.PI * 1.44]} />
+          <meshStandardMaterial map={drapedTexture} side={DoubleSide} roughness={0.68} />
+        </mesh>
+        {/* Secondary gathered front drape fold for lush hanging silhouette */}
+        <mesh position={[0.08, -0.08, 0.14]} rotation={[0, 0.35, -0.03]} castShadow>
+          <cylinderGeometry args={[0.14, 0.27, 3.15, 14, 1, true, -Math.PI * 0.55, Math.PI * 1.1]} />
+          <meshStandardMaterial map={drapedTexture} side={DoubleSide} roughness={0.65} />
+        </mesh>
+      </group>
+    </group>
+  )
+}
+
+/**
+ * Classic pre-1987 Taiwan public assembly rostrum (解嚴前台灣公共集會司令台 / 國民大會垂簾配置):
+ * - Top crimson valance banner reading "第五屆華仁尾牙"
+ * - Deep crimson pleated curtain behind the stage
+ * - Giant ROC National Flag centered in front of the crimson curtain
+ * - Framed portrait of Dr. Sun Yat-sen layered in front of the giant flag
+ * - Symbolic ink-block Sun Yat-sen's Will plaque directly below the portrait
+ * - Rows of standing draped ceremonial ROC flags lining both left and right sides
  */
 export function RostrumStageScene({ cameraPreset, troupeMode }: RostrumStageSceneProps) {
-  const flagTexture = useMemo(() => createRocFlagTexture(768, 512), [])
+  const flagTexture = useMemo(() => createRocFlagTexture(960, 640), [])
+  const drapedFlagTexture = useMemo(() => createDrapedStandingFlagTexture(), [])
+  const valanceBannerTexture = useMemo(() => createValanceBannerTexture('第五屆華仁尾牙'), [])
   const portraitTexture = useMemo(() => createSunYatSenPortraitTexture(), [])
   const willPlaqueTexture = useMemo(() => createWillPlaqueTexture(), [])
   const plazaTexture = useMemo(() => createPlazaGroundTexture(), [])
@@ -143,11 +214,20 @@ export function RostrumStageScene({ cameraPreset, troupeMode }: RostrumStageScen
   useEffect(() => {
     return () => {
       flagTexture.dispose()
+      drapedFlagTexture.dispose()
+      valanceBannerTexture.dispose()
       portraitTexture.dispose()
       willPlaqueTexture.dispose()
       plazaTexture.dispose()
     }
-  }, [flagTexture, portraitTexture, willPlaqueTexture, plazaTexture])
+  }, [
+    flagTexture,
+    drapedFlagTexture,
+    valanceBannerTexture,
+    portraitTexture,
+    willPlaqueTexture,
+    plazaTexture,
+  ])
 
   useFrame(({ clock }) => {
     if (plazaFlagRef.current) {
@@ -155,50 +235,60 @@ export function RostrumStageScene({ cameraPreset, troupeMode }: RostrumStageScen
     }
   })
 
-  // 23 vertical pleats across the back curtain (-5.5 to +5.5)
+  // 25 vertical pleats across the back curtain (-6.0 to +6.0)
   const curtainPleats = useMemo(
-    () => Array.from({ length: 23 }, (_, idx) => -5.5 + idx * 0.5),
+    () => Array.from({ length: 25 }, (_, idx) => -6.0 + idx * 0.5),
     [],
   )
 
-  const plantPositions = [-4.8, -3.2, -1.6, 1.6, 3.2, 4.8]
+  // Standing ceremonial draped flags lining left & right flanks (3 per side)
+  const standingFlagPlacements: Array<{ pos: [number, number, number]; rotY: number }> = [
+    { pos: [-5.15, 0.72, -1.75], rotY: 0.45 },
+    { pos: [-4.45, 0.72, -2.18], rotY: 0.3 },
+    { pos: [-3.72, 0.72, -2.52], rotY: 0.18 },
+    { pos: [3.72, 0.72, -2.52], rotY: -0.18 },
+    { pos: [4.45, 0.72, -2.18], rotY: -0.3 },
+    { pos: [5.15, 0.72, -1.75], rotY: -0.45 },
+  ]
+
+  const plantPositions = [-5.2, -3.5, -1.8, 1.8, 3.5, 5.2]
 
   return (
     <>
       {/* Bright sunny Taiwan daytime sky */}
       <color attach="background" args={['#BEE0FA']} />
-      <fog attach="fog" args={['#D7ECFC', 26, 58]} />
+      <fog attach="fog" args={['#D7ECFC', 28, 62]} />
 
-      <hemisphereLight args={['#F5FAFF', '#C7BFA9', 1.1]} />
+      <hemisphereLight args={['#F5FAFF', '#C7BFA9', 1.12]} />
       <directionalLight
-        position={[11, 18, 12]}
+        position={[11, 19, 13]}
         intensity={1.75}
         color="#FFF9EB"
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
       />
-      <directionalLight position={[-10, 9, 6]} intensity={0.45} color="#DCEEFF" />
+      <directionalLight position={[-10, 9, 6]} intensity={0.48} color="#DCEEFF" />
 
       <DriftingClouds />
 
       {/* Bright Sunlit Assembly Plaza Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-        <circleGeometry args={[38, 48]} />
+        <circleGeometry args={[40, 48]} />
         <meshStandardMaterial map={plazaTexture} roughness={0.9} />
       </mesh>
 
-      {/* Distant Civic / School Campus Low Wall & Trees (framing the bright daytime background) */}
-      <group position={[0, 0, -16]}>
+      {/* Distant Civic / School Campus Low Wall & Trees */}
+      <group position={[0, 0, -17]}>
         <mesh position={[0, 1.4, 0]}>
-          <boxGeometry args={[48, 2.8, 0.6]} />
+          <boxGeometry args={[52, 2.8, 0.6]} />
           <meshStandardMaterial color="#E5DFD2" roughness={0.92} />
         </mesh>
         <mesh position={[0, 2.86, 0]}>
-          <boxGeometry args={[48, 0.18, 0.72]} />
+          <boxGeometry args={[52, 0.18, 0.72]} />
           <meshStandardMaterial color="#A34438" roughness={0.85} />
         </mesh>
-        {[-16, -11.5, -7.2, 7.2, 11.5, 16].map((xPos) => (
+        {[-17, -12, -7.8, 7.8, 12, 17].map((xPos) => (
           <group key={xPos} position={[xPos, 0, -1.6]}>
             <mesh position={[0, 2.2, 0]}>
               <cylinderGeometry args={[0.24, 0.34, 4.4, 8]} />
@@ -212,21 +302,21 @@ export function RostrumStageScene({ cameraPreset, troupeMode }: RostrumStageScen
         ))}
       </group>
 
-      {/* Tall Ceremonial Plaza Flagpole on the Left Flank */}
-      <group position={[-9.2, 0, -2.6]}>
+      {/* Tall Ceremonial Plaza Flagpole on the Far Left Flank */}
+      <group position={[-10.2, 0, -2.8]}>
         <mesh position={[0, 0.35, 0]} castShadow>
           <cylinderGeometry args={[0.62, 0.78, 0.7, 16]} />
           <meshStandardMaterial color="#CFC9BC" roughness={0.85} />
         </mesh>
-        <mesh position={[0, 5.2, 0]}>
-          <cylinderGeometry args={[0.075, 0.11, 9.8, 12]} />
+        <mesh position={[0, 5.5, 0]}>
+          <cylinderGeometry args={[0.075, 0.11, 10.4, 12]} />
           <meshStandardMaterial color="#EAE8E0" metalness={0.35} roughness={0.35} />
         </mesh>
-        <mesh position={[0, 10.18, 0]}>
+        <mesh position={[0, 10.78, 0]}>
           <sphereGeometry args={[0.16, 12, 12]} />
           <meshStandardMaterial color="#D9A441" metalness={0.65} roughness={0.28} />
         </mesh>
-        <mesh ref={plazaFlagRef} position={[1.38, 9.15, 0]}>
+        <mesh ref={plazaFlagRef} position={[1.38, 9.75, 0]}>
           <planeGeometry args={[2.6, 1.72]} />
           <meshStandardMaterial map={flagTexture} side={DoubleSide} roughness={0.55} />
         </mesh>
@@ -236,28 +326,26 @@ export function RostrumStageScene({ cameraPreset, troupeMode }: RostrumStageScen
       <group position={[0, 0, -0.4]}>
         {/* Main Elevated Washed-Concrete Platform (Top sits exactly at y = 0.72) */}
         <mesh position={[0, 0.36, 0]} receiveShadow castShadow>
-          <boxGeometry args={[12.2, 0.72, 6.6]} />
+          <boxGeometry args={[13.2, 0.72, 6.8]} />
           <meshStandardMaterial color="#CFC9BC" roughness={0.86} />
         </mesh>
-        {/* Cream Painted Upper Deck Trim */}
         <mesh position={[0, 0.67, 0]} receiveShadow>
-          <boxGeometry args={[12.4, 0.1, 6.76]} />
+          <boxGeometry args={[13.4, 0.1, 6.96]} />
           <meshStandardMaterial color="#F2EEE6" roughness={0.78} />
         </mesh>
-        {/* Iconic Deep Red Decorative Apron Stripe on Front Fascia */}
-        <mesh position={[0, 0.42, 3.31]}>
-          <boxGeometry args={[11.8, 0.14, 0.04]} />
+        <mesh position={[0, 0.42, 3.41]}>
+          <boxGeometry args={[12.8, 0.14, 0.04]} />
           <meshStandardMaterial color="#8E1C22" roughness={0.7} />
         </mesh>
 
         {/* Front Row of Traditional Potted Plants & Red Flowers */}
         {plantPositions.map((xPos) => (
-          <PottedPlant key={xPos} position={[xPos, 0, 3.62]} />
+          <PottedPlant key={xPos} position={[xPos, 0, 3.72]} />
         ))}
 
-        {/* Symmetrical Left & Right Concrete Staircases + Dark Green Railings */}
+        {/* Symmetrical Left & Right Concrete Staircases + Dark Green Handrails */}
         {[-1, 1].map((side) => (
-          <group key={side} position={[side * 6.95, 0, 0.3]}>
+          <group key={side} position={[side * 7.45, 0, 0.3]}>
             {[0, 1, 2, 3].map((step) => (
               <mesh
                 key={step}
@@ -269,7 +357,6 @@ export function RostrumStageScene({ cameraPreset, troupeMode }: RostrumStageScen
                 <meshStandardMaterial color="#CBC5B8" roughness={0.88} />
               </mesh>
             ))}
-            {/* Classic Dark-Green Painted Metal Handrails */}
             <mesh position={[0, 0.86, 1.04]} rotation={[0, 0, side * -0.42]}>
               <cylinderGeometry args={[0.032, 0.032, 1.75, 8]} />
               <meshStandardMaterial color="#27543E" roughness={0.5} />
@@ -282,53 +369,63 @@ export function RostrumStageScene({ cameraPreset, troupeMode }: RostrumStageScen
         ))}
 
         {/* Back Concrete Wall Behind the Crimson Curtain */}
-        <mesh position={[0, 3.6, -3.28]} castShadow receiveShadow>
-          <boxGeometry args={[12.4, 5.9, 0.45]} />
+        <mesh position={[0, 4.15, -3.45]} castShadow receiveShadow>
+          <boxGeometry args={[13.4, 7.0, 0.45]} />
           <meshStandardMaterial color="#DFDAD0" roughness={0.86} />
         </mesh>
 
-        {/* Left & Right Architectural Pillars with Terracotta Mosaic Accent Stripes */}
-        {[-5.95, 5.95].map((xPos) => (
-          <group key={xPos} position={[xPos, 3.55, -2.55]}>
+        {/* Left & Right Architectural Pillars */}
+        {[-6.45, 6.45].map((xPos) => (
+          <group key={xPos} position={[xPos, 4.1, -2.65]}>
             <mesh castShadow receiveShadow>
-              <boxGeometry args={[0.82, 5.8, 1.25]} />
+              <boxGeometry args={[0.84, 6.9, 1.3]} />
               <meshStandardMaterial color="#ECE7DC" roughness={0.82} />
             </mesh>
-            <mesh position={[0, 0, 0.64]}>
-              <boxGeometry args={[0.24, 5.3, 0.04]} />
+            <mesh position={[0, 0, 0.66]}>
+              <boxGeometry args={[0.24, 6.3, 0.04]} />
               <meshStandardMaterial color="#9E2B25" roughness={0.75} />
             </mesh>
           </group>
         ))}
 
-        {/* Broad Cantilevered Concrete Canopy Roof (經典水平挑高司令台遮雨棚) */}
-        <group position={[0, 6.65, -0.55]}>
-          {/* Main roof slab */}
+        {/* Broad Cantilevered Concrete Canopy Roof */}
+        <group position={[0, 7.72, -0.55]}>
           <mesh castShadow receiveShadow>
-            <boxGeometry args={[14.4, 0.52, 7.6]} />
+            <boxGeometry args={[15.4, 0.54, 7.8]} />
             <meshStandardMaterial color="#EAE5DA" roughness={0.82} />
           </mesh>
-          {/* Classic stepped roof fascia border */}
-          <mesh position={[0, 0.16, 3.82]}>
-            <boxGeometry args={[14.45, 0.14, 0.08]} />
+          <mesh position={[0, 0.16, 3.92]}>
+            <boxGeometry args={[15.45, 0.14, 0.08]} />
             <meshStandardMaterial color="#8E1C22" roughness={0.72} />
           </mesh>
-          <mesh position={[0, -0.14, 3.82]}>
-            <boxGeometry args={[14.45, 0.1, 0.08]} />
+          <mesh position={[0, -0.14, 3.92]}>
+            <boxGeometry args={[15.45, 0.1, 0.08]} />
             <meshStandardMaterial color="#B99249" roughness={0.65} />
           </mesh>
           {/* Side Vintage PA Horn Speakers */}
-          <VintageHornSpeaker position={[-6.4, -0.55, 3.1]} rotationY={-0.35} />
-          <VintageHornSpeaker position={[6.4, -0.55, 3.1]} rotationY={0.35} />
+          <VintageHornSpeaker position={[-6.9, -0.58, 3.2]} rotationY={-0.35} />
+          <VintageHornSpeaker position={[6.9, -0.58, 3.2]} rotationY={0.35} />
         </group>
 
-        {/* Classic Mahogany Wooden Lectern (木製講台) Offset on Stage Right */}
-        <group position={[4.1, 0.72, 1.95]} rotation={[0, -0.28, 0]}>
+        {/* ==================== TOP CEREMONIAL VALANCE BANNER: 第五屆華仁尾牙 ==================== */}
+        <group position={[0, 6.82, 2.75]}>
+          {/* Hanging crimson valance cloth spanning the front proscenium */}
+          <mesh castShadow>
+            <boxGeometry args={[12.8, 1.32, 0.08]} />
+            <meshStandardMaterial color="#650B13" roughness={0.88} />
+          </mesh>
+          <mesh position={[0, 0, 0.05]}>
+            <planeGeometry args={[12.6, 1.28]} />
+            <meshStandardMaterial map={valanceBannerTexture} roughness={0.75} />
+          </mesh>
+        </group>
+
+        {/* Classic Mahogany Wooden Lectern Offset on Stage Right */}
+        <group position={[4.5, 0.72, 2.05]} rotation={[0, -0.32, 0]}>
           <mesh position={[0, 0.56, 0]} castShadow>
             <boxGeometry args={[0.92, 1.12, 0.62]} />
             <meshStandardMaterial color="#592E1B" roughness={0.72} />
           </mesh>
-          {/* Red velvet lectern drape & gold trim */}
           <mesh position={[0, 0.68, 0.32]}>
             <boxGeometry args={[0.68, 0.62, 0.03]} />
             <meshStandardMaterial color="#8A141C" roughness={0.85} />
@@ -337,7 +434,6 @@ export function RostrumStageScene({ cameraPreset, troupeMode }: RostrumStageScen
             <boxGeometry args={[0.68, 0.05, 0.03]} />
             <meshStandardMaterial color="#D9A441" roughness={0.45} />
           </mesh>
-          {/* Slanted desktop & vintage microphone */}
           <mesh position={[0, 1.16, 0.02]} rotation={[0.16, 0, 0]} castShadow>
             <boxGeometry args={[1.04, 0.08, 0.74]} />
             <meshStandardMaterial color="#4A2414" roughness={0.68} />
@@ -352,18 +448,18 @@ export function RostrumStageScene({ cameraPreset, troupeMode }: RostrumStageScen
           </mesh>
         </group>
 
-        {/* ==================== DEEP CRIMSON PLEATED VELVET CURTAIN ==================== */}
-        <group position={[0, 0, -2.96]}>
+        {/* ==================== LAYERED BACKDROP: CURTAIN -> GIANT FLAG -> PORTRAIT -> WILL ==================== */}
+        <group position={[0, 0, -3.12]}>
           {/* Solid deep crimson velvet backing */}
-          <mesh position={[0, 3.55, -0.06]}>
-            <planeGeometry args={[11.2, 5.66]} />
+          <mesh position={[0, 4.1, -0.06]}>
+            <planeGeometry args={[12.4, 6.76]} />
             <meshStandardMaterial color="#590B12" roughness={0.94} />
           </mesh>
 
-          {/* Vertical gathered velvet pleats */}
+          {/* Vertical gathered crimson velvet pleats */}
           {curtainPleats.map((xPos, idx) => (
-            <mesh key={xPos} position={[xPos, 3.55, 0]} receiveShadow>
-              <cylinderGeometry args={[0.22, 0.25, 5.66, 12, 1, false, -Math.PI / 2, Math.PI]} />
+            <mesh key={xPos} position={[xPos, 4.1, 0]} receiveShadow>
+              <cylinderGeometry args={[0.22, 0.25, 6.76, 12, 1, false, -Math.PI / 2, Math.PI]} />
               <meshStandardMaterial
                 color={idx % 2 === 0 ? '#78111A' : '#650D15'}
                 roughness={0.9}
@@ -371,91 +467,62 @@ export function RostrumStageScene({ cameraPreset, troupeMode }: RostrumStageScen
             </mesh>
           ))}
 
-          {/* Top Valance Pelmet & Gold Tassel Trim (上方深紅垂幔與金色流蘇邊) */}
-          <mesh position={[0, 6.18, 0.24]}>
-            <boxGeometry args={[11.4, 0.42, 0.22]} />
-            <meshStandardMaterial color="#610B13" roughness={0.88} />
-          </mesh>
-          <mesh position={[0, 5.95, 0.35]}>
-            <boxGeometry args={[11.4, 0.075, 0.06]} />
-            <meshStandardMaterial color="#D9A441" metalness={0.45} roughness={0.4} />
-          </mesh>
-
-          {/* ---------- 1. LEFT: ROC NATIONAL FLAG (國旗) ---------- */}
-          <group position={[-3.25, 4.18, 0.28]}>
-            {/* Brass hanging bar & finials */}
-            <mesh position={[0, 0.96, 0]} rotation={[0, 0, Math.PI / 2]}>
-              <cylinderGeometry args={[0.032, 0.032, 2.75, 10]} />
-              <meshStandardMaterial color="#D9A441" metalness={0.65} roughness={0.32} />
+          {/* LAYER 1: Giant ROC National Flag Centered in Front of the Crimson Curtain */}
+          <group position={[0, 4.35, 0.26]}>
+            {/* Subtle mounting bar */}
+            <mesh position={[0, 2.08, 0]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.032, 0.032, 6.5, 10]} />
+              <meshStandardMaterial color="#D9A441" metalness={0.6} roughness={0.35} />
             </mesh>
-            <mesh position={[-1.4, 0.96, 0]}>
-              <sphereGeometry args={[0.06, 10, 10]} />
-              <meshStandardMaterial color="#E5B958" metalness={0.7} roughness={0.3} />
-            </mesh>
-            <mesh position={[1.4, 0.96, 0]}>
-              <sphereGeometry args={[0.06, 10, 10]} />
-              <meshStandardMaterial color="#E5B958" metalness={0.7} roughness={0.3} />
-            </mesh>
-            {/* Flag cloth */}
-            <mesh position={[0, 0.05, 0.02]}>
-              <planeGeometry args={[2.55, 1.7]} />
-              <meshStandardMaterial map={flagTexture} roughness={0.62} />
+            <mesh position={[0, 0, 0.02]} receiveShadow>
+              <planeGeometry args={[6.3, 4.1]} />
+              <meshStandardMaterial map={flagTexture} roughness={0.64} />
             </mesh>
           </group>
 
-          {/* ---------- 2. CENTER: FRAMED SUN YAT-SEN PORTRAIT (國父像) ---------- */}
-          <group position={[0, 4.24, 0.28]}>
-            {/* Crossed mini ceremonial flags crowning the portrait */}
-            {[-1, 1].map((side) => (
-              <group key={side} position={[side * 0.48, 1.24, -0.02]} rotation={[0, 0, side * -0.45]}>
-                <mesh position={[0, 0, 0]}>
-                  <cylinderGeometry args={[0.02, 0.02, 1.1, 8]} />
-                  <meshStandardMaterial color="#D9A441" metalness={0.6} roughness={0.35} />
-                </mesh>
-                <mesh position={[side * 0.34, 0.28, 0.02]}>
-                  <planeGeometry args={[0.64, 0.42]} />
-                  <meshStandardMaterial map={flagTexture} side={DoubleSide} roughness={0.6} />
-                </mesh>
-              </group>
-            ))}
-
-            {/* Dark Mahogany Outer Frame */}
-            <mesh position={[0, 0, 0]} castShadow>
-              <boxGeometry args={[1.76, 2.18, 0.1]} />
+          {/* LAYER 2: Framed Sun Yat-sen Portrait Mounted Directly in Front of the Giant Flag */}
+          <group position={[0, 5.18, 0.42]}>
+            <mesh castShadow>
+              <boxGeometry args={[1.48, 1.84, 0.1]} />
               <meshStandardMaterial color="#3B2112" roughness={0.62} />
             </mesh>
-            {/* Inner Gold Fillet */}
             <mesh position={[0, 0, 0.045]}>
-              <boxGeometry args={[1.56, 1.98, 0.04]} />
+              <boxGeometry args={[1.34, 1.7, 0.04]} />
               <meshStandardMaterial color="#D6A442" metalness={0.55} roughness={0.36} />
             </mesh>
-            {/* Archival Stylized Portrait */}
             <mesh position={[0, 0, 0.072]}>
-              <planeGeometry args={[1.44, 1.84]} />
+              <planeGeometry args={[1.22, 1.56]} />
               <meshStandardMaterial map={portraitTexture} roughness={0.5} />
             </mesh>
           </group>
 
-          {/* ---------- 3. RIGHT: SYMBOLIC SUN YAT-SEN'S WILL PLAQUE (國父遺囑示意：黑色方塊點點) ---------- */}
-          <group position={[3.25, 4.18, 0.28]}>
-            {/* Matching Dark Mahogany Frame */}
-            <mesh position={[0, 0.05, 0]} castShadow>
-              <boxGeometry args={[2.72, 1.88, 0.1]} />
+          {/* LAYER 3: Symbolic Sun Yat-sen's Will Plaque Directly Below the Portrait */}
+          <group position={[0, 3.45, 0.42]}>
+            <mesh castShadow>
+              <boxGeometry args={[2.56, 1.24, 0.1]} />
               <meshStandardMaterial color="#3B2112" roughness={0.62} />
             </mesh>
-            {/* Inner Gold Trim */}
-            <mesh position={[0, 0.05, 0.045]}>
-              <boxGeometry args={[2.56, 1.72, 0.04]} />
+            <mesh position={[0, 0, 0.045]}>
+              <boxGeometry args={[2.42, 1.1, 0.04]} />
               <meshStandardMaterial color="#D6A442" metalness={0.55} roughness={0.36} />
             </mesh>
-            {/* Parchment Plaque with Vertical Ink-Block Dots */}
-            <mesh position={[0, 0.05, 0.072]}>
-              <planeGeometry args={[2.46, 1.62]} />
+            <mesh position={[0, 0, 0.072]}>
+              <planeGeometry args={[2.32, 1.0]} />
               <meshStandardMaterial map={willPlaqueTexture} roughness={0.6} />
             </mesh>
           </group>
         </group>
       </group>
+
+      {/* Standing Ceremonial Draped ROC Flags Flanking Both Sides of the Rostrum */}
+      {standingFlagPlacements.map((item, idx) => (
+        <StandingDrapedFlag
+          key={idx}
+          position={item.pos}
+          rotationY={item.rotY}
+          drapedTexture={drapedFlagTexture}
+        />
+      ))}
 
       {/* Dancing Performers on the Rostrum & Crowd Waving ROC Flags */}
       <Performers troupeMode={troupeMode} sceneTheme="rostrum" />
@@ -465,11 +532,11 @@ export function RostrumStageScene({ cameraPreset, troupeMode }: RostrumStageScen
       <OrbitControls
         makeDefault
         enablePan={false}
-        minDistance={4.8}
-        maxDistance={24}
+        minDistance={5.2}
+        maxDistance={26}
         minPolarAngle={0.28}
         maxPolarAngle={Math.PI / 2 - 0.06}
-        target={[0, 2.4, -0.8]}
+        target={[0, 3.2, -1.0]}
       />
     </>
   )

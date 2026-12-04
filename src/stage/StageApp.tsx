@@ -222,11 +222,11 @@ export function StageApp() {
             <header className="stage-hud-top">
               <div className="stage-title-block">
                 <h1>
-                  {sceneTheme === 'rostrum' ? '復古公共集會司令台' : stageContent.stageTitle}
+                  {sceneTheme === 'rostrum' ? '第五屆華仁尾牙｜復古司令台' : stageContent.stageTitle}
                 </h1>
                 <span>
                   {sceneTheme === 'rostrum'
-                    ? '解嚴前經典司令台 × 深紅布簾與國旗海應援'
+                    ? '解嚴前公共集會司令台 × 深紅垂簾、大國旗與全場國旗海'
                     : stageContent.stageSubtitle}
                 </span>
               </div>
