@@ -1,0 +1,57 @@
+{
+  "stageTitle": "中華台北安可之夜",
+  "stageSubtitle": "ENCORE CHINESE TAIPEI · 3D 互動派對主舞台",
+  "disclaimer": "本專案為開源 3D 互動網頁展示骨架，內容文字與頻道皆可在 src/data/ 自由替換。",
+  "bpm": 124,
+  "arenaSlogans": [
+    "TEAM TAIWAN · ENCORE!",
+    "全場起立 · 揮舞應援棒",
+    "熱血不散場 · 再來一首安可",
+    "CH 2026 · 3D 巨蛋派對",
+    "用程式碼點亮每一座舞台"
+  ],
+  "crowdCheers": [
+    "安可！安可！再來一首！",
+    "全場燈海亮起來！",
+    "中華台北加油！",
+    "這一晚太震撼了！",
+    "一起跳上主舞台！"
+  ],
+  "highlights": [
+    {
+      "id": "hl-1",
+      "category": "互動架構",
+      "title": "電視轉台 × 3D 舞台雙入口",
+      "summary": "採用 Vite 多頁架構（MPA），首頁專注輕量轉台體驗，/stage/ 專注 WebGL 3D 渲染，互不拖慢載入速度。",
+      "year": "Phase 1",
+      "sourceLabel": "架構文件",
+      "sourceUrl": "https://github.com/hh81478072/encore-chinese-taipei"
+    },
+    {
+      "id": "hl-2",
+      "category": "遙控協定",
+      "title": "標準化 postMessage 遙控介面",
+      "summary": "電視大廳與內嵌舞台透過標準事件同步音量、靜音、鏡頭視角、全員上台與彩帶特效，未來外部投稿也能無痛整合。",
+      "year": "Phase 2",
+      "sourceLabel": "Remote Protocol",
+      "sourceUrl": "https://github.com/hh81478072/encore-chinese-taipei"
+    },
+    {
+      "id": "hl-3",
+      "category": "共創擴充",
+      "title": "資料層抽離，無痛接上 Supabase",
+      "summary": "所有頻道皆經由 channelService 讀取，日後只需切換資料來源即可擴充線上投稿頁、審核後台與即時聊天室。",
+      "year": "Phase 3",
+      "sourceLabel": "升級指南",
+      "sourceUrl": "https://github.com/hh81478072/encore-chinese-taipei"
+    },
+    {
+      "id": "hl-4",
+      "category": "零版權風險音效",
+      "title": "Web Audio 即時合成節拍引擎",
+      "summary": "內建 124 BPM 鼓組與合成器貝斯循環，同時支援轉台雜訊與按鍵回饋音，無需依賴受版權保護的外部音檔。",
+      "year": "Audio",
+      "sourceLabel": "Web Audio API"
+    }
+  ]
+}

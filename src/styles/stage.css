@@ -1,0 +1,208 @@
+.stage-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #071122;
+  overflow: hidden;
+}
+
+.stage-canvas-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.stage-confetti-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+
+/* ---------- Standalone Entry Gate ---------- */
+.stage-start-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(7, 15, 30, 0.82);
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+}
+
+.stage-start-overlay h1 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 900;
+}
+
+.stage-start-overlay p {
+  margin: 0 0 24px;
+  max-width: 460px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* ---------- Floating Stage HUD ---------- */
+.stage-hud-top {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.stage-title-block {
+  pointer-events: auto;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(9, 19, 36, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border-subtle);
+}
+
+.stage-title-block h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+.stage-title-block span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.stage-controls-bar {
+  position: absolute;
+  left: 16px;
+  bottom: 18px;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+}
+
+.stage-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: rgba(11, 22, 42, 0.84);
+  backdrop-filter: blur(10px);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 700;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.stage-pill-btn:hover {
+  transform: translateY(-1px);
+  background: rgba(23, 43, 77, 0.94);
+}
+
+.stage-pill-btn.is-accent {
+  background: var(--brand-cobalt);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.stage-pill-btn.is-gold {
+  background: rgba(245, 166, 35, 0.9);
+  color: #121722;
+  border-color: transparent;
+}
+
+.stage-cheer-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 78px;
+  transform: translateX(-50%);
+  z-index: 18;
+  padding: 8px 18px;
+  border-radius: var(--radius-pill);
+  background: rgba(217, 43, 58, 0.9);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: var(--shadow-soft);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.stage-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(4, 9, 20, 0.56);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.stage-drawer {
+  width: min(400px, 92vw);
+  height: 100%;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+}
+
+.stage-drawer-list {
+  padding: 18px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stage-highlight-item {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.stage-highlight-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--brand-gold);
+  margin-bottom: 6px;
+}
+
+.stage-highlight-item h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.stage-highlight-item p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.stage-disclaimer {
+  margin-top: auto;
+  padding: 12px 20px;
+  font-size: 11px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-subtle);
+}
