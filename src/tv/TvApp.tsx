@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { synthEngine } from '../audio/synthEngine'
 import { isStageMessage, postToStage } from '../protocol/remoteProtocol'
 import { getChannels, resolveChannelEmbedUrl } from '../services/channelService'
@@ -27,6 +27,7 @@ export function TvApp() {
     setPower,
     setChannels,
     selectChannelIndex,
+    selectChannelNumber,
     nextChannel,
     prevChannel,
     adjustVolume,
@@ -38,6 +39,11 @@ export function TvApp() {
   } = useTvStore()
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null)
+  const digitTimerRef = useRef<number | null>(null)
+  const notFoundTimerRef = useRef<number | null>(null)
+  const [digitBuffer, setDigitBuffer] = useState('')
+  const [notFoundChannel, setNotFoundChannel] = useState<string | null>(null)
+
   const currentChannel = channels[currentIndex] ?? channels[0]
   const isTransitioning = power === 'transition-quick' || power === 'transition-full'
   const isLiveMounted = power === 'on' || isTransitioning
@@ -59,7 +65,6 @@ export function TvApp() {
   useEffect(() => {
     synthEngine.setVolume(volume)
     synthEngine.setMuted(muted)
-    // Mute the preloading stage iframe until the opening transition finishes
     const effectiveMuted = muted || isTransitioning
     postToStage(iframeRef.current, {
       source: 'encore-tv-host',
@@ -73,7 +78,7 @@ export function TvApp() {
     })
   }, [volume, muted, isTransitioning])
 
-  // Sync URL query param (?ch=2026) so every channel is directly shareable
+  // Sync URL query param (?ch=2027) so every channel is directly shareable
   useEffect(() => {
     if (power !== 'on' || !currentChannel) return
     const url = new URL(window.location.href)
@@ -81,12 +86,20 @@ export function TvApp() {
     window.history.replaceState(null, '', url.toString())
   }, [power, currentChannel])
 
-  // Gently fade OSD opacity after tuning
+  // Gently fade OSD opacity after tuning (keep bright while typing digits)
   useEffect(() => {
-    if (!osdVisible) return
+    if (!osdVisible || digitBuffer.length > 0) return
     const timer = window.setTimeout(() => setOsdVisible(false), 3200)
     return () => window.clearTimeout(timer)
-  }, [osdVisible, currentIndex, volume, muted, setOsdVisible])
+  }, [osdVisible, digitBuffer, currentIndex, volume, muted, setOsdVisible])
+
+  // Cleanup keypad timers on unmount
+  useEffect(() => {
+    return () => {
+      if (digitTimerRef.current !== null) window.clearTimeout(digitTimerRef.current)
+      if (notFoundTimerRef.current !== null) window.clearTimeout(notFoundTimerRef.current)
+    }
+  }, [])
 
   // Listen for readiness handshake from embedded 3D stages
   useEffect(() => {
@@ -122,16 +135,85 @@ export function TvApp() {
     setOsdVisible(true)
   }, [setPower, setOsdVisible])
 
-  const handleTune = useCallback(
-    (action: () => void) => {
-      synthEngine.playClick()
-      synthEngine.playChannelStatic()
-      action()
+  const handleTune = useCallback((action: () => void) => {
+    synthEngine.playClick()
+    synthEngine.playChannelStatic()
+    action()
+  }, [])
+
+  const commitDigits = useCallback(
+    (rawDigits: string) => {
+      if (digitTimerRef.current !== null) {
+        window.clearTimeout(digitTimerRef.current)
+        digitTimerRef.current = null
+      }
+      if (!rawDigits) return
+
+      const targetNum = Number(rawDigits)
+      setDigitBuffer('')
+      const found = selectChannelNumber(targetNum)
+      if (found) {
+        synthEngine.playChannelStatic()
+        setNotFoundChannel(null)
+      } else {
+        setNotFoundChannel(rawDigits)
+        setOsdVisible(true)
+        if (notFoundTimerRef.current !== null) {
+          window.clearTimeout(notFoundTimerRef.current)
+        }
+        notFoundTimerRef.current = window.setTimeout(() => {
+          setNotFoundChannel(null)
+        }, 1800)
+      }
     },
-    [],
+    [selectChannelNumber, setOsdVisible],
   )
 
-  // Global keyboard shortcuts (← → tune, G channel wall, I info, M mute, R remote, Esc close)
+  const handleDigitPress = useCallback(
+    (digit: string) => {
+      synthEngine.playClick()
+      setNotFoundChannel(null)
+      setOsdVisible(true)
+      setDigitBuffer((prev) => {
+        const next = (prev + digit).slice(0, 4)
+        if (digitTimerRef.current !== null) {
+          window.clearTimeout(digitTimerRef.current)
+        }
+        if (next.length >= 4) {
+          digitTimerRef.current = window.setTimeout(() => commitDigits(next), 180)
+        } else {
+          digitTimerRef.current = window.setTimeout(() => commitDigits(next), 1650)
+        }
+        return next
+      })
+    },
+    [commitDigits, setOsdVisible],
+  )
+
+  const handleDigitBackspace = useCallback(() => {
+    synthEngine.playClick()
+    if (digitTimerRef.current !== null) {
+      window.clearTimeout(digitTimerRef.current)
+      digitTimerRef.current = null
+    }
+    setNotFoundChannel(null)
+    setDigitBuffer((prev) => {
+      const next = prev.slice(0, -1)
+      if (next.length > 0) {
+        digitTimerRef.current = window.setTimeout(() => commitDigits(next), 1650)
+      }
+      return next
+    })
+  }, [commitDigits])
+
+  const handleDigitSubmit = useCallback(() => {
+    synthEngine.playClick()
+    if (digitBuffer.length > 0) {
+      commitDigits(digitBuffer)
+    }
+  }, [commitDigits, digitBuffer])
+
+  // Global keyboard shortcuts (← → tune, 0-9 direct dial, G wall, I info, M mute, R remote, Esc close)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
@@ -143,6 +225,24 @@ export function TvApp() {
         return
       }
       if (power !== 'on') return
+
+      if (/^[0-9]$/.test(event.key) && !wallOpen) {
+        event.preventDefault()
+        handleDigitPress(event.key)
+        return
+      }
+
+      if (event.key === 'Backspace' && digitBuffer.length > 0) {
+        event.preventDefault()
+        handleDigitBackspace()
+        return
+      }
+
+      if (event.key === 'Enter' && digitBuffer.length > 0) {
+        event.preventDefault()
+        handleDigitSubmit()
+        return
+      }
 
       switch (event.key) {
         case 'ArrowRight':
@@ -183,7 +283,8 @@ export function TvApp() {
           setRemoteExpanded(!remoteExpanded)
           break
         case 'Escape':
-          if (wallOpen) setWallOpen(false)
+          if (digitBuffer.length > 0) setDigitBuffer('')
+          else if (wallOpen) setWallOpen(false)
           else if (infoOpen) setInfoOpen(false)
           else if (remoteExpanded) setRemoteExpanded(false)
           break
@@ -199,8 +300,12 @@ export function TvApp() {
     wallOpen,
     infoOpen,
     remoteExpanded,
+    digitBuffer,
     handleTurnOnQuick,
     handleTune,
+    handleDigitPress,
+    handleDigitBackspace,
+    handleDigitSubmit,
     nextChannel,
     prevChannel,
     adjustVolume,
@@ -211,6 +316,12 @@ export function TvApp() {
   ])
 
   if (!currentChannel) return null
+
+  const osdNumberLabel = notFoundChannel
+    ? `NO CH ${notFoundChannel}`
+    : digitBuffer
+      ? `CH ${digitBuffer.padEnd(4, '-')}`
+      : `CH ${currentChannel.number}`
 
   return (
     <div className="tv-shell">
@@ -248,9 +359,17 @@ export function TvApp() {
                 ENCORE CHINESE TAIPEI
               </button>
 
-              <div className={`tv-osd ${osdVisible ? '' : 'is-faded'}`}>
-                <div className="tv-osd-number">CH {currentChannel.number}</div>
-                <div className="tv-osd-title">{currentChannel.title}</div>
+              <div className={`tv-osd ${osdVisible || digitBuffer || notFoundChannel ? '' : 'is-faded'}`}>
+                <div className={`tv-osd-number ${notFoundChannel ? 'is-error' : ''}`}>
+                  {osdNumberLabel}
+                </div>
+                <div className="tv-osd-title">
+                  {notFoundChannel
+                    ? '查無此頻道'
+                    : digitBuffer
+                      ? '按 OK 或等待自動跳台'
+                      : currentChannel.title}
+                </div>
                 <div className="tv-osd-volume">
                   {muted ? 'MUTED' : `VOL ${Math.round(volume * 100)}%`}
                 </div>
@@ -282,6 +401,8 @@ export function TvApp() {
               expanded={remoteExpanded}
               muted={muted}
               volume={volume}
+              digitBuffer={digitBuffer}
+              notFoundChannel={notFoundChannel}
               onToggleExpand={() => {
                 synthEngine.playClick()
                 setRemoteExpanded(!remoteExpanded)
@@ -326,6 +447,9 @@ export function TvApp() {
                   type: 'encore:trigger-confetti',
                 })
               }}
+              onDigitPress={handleDigitPress}
+              onDigitBackspace={handleDigitBackspace}
+              onDigitSubmit={handleDigitSubmit}
             />
           )}
         </div>

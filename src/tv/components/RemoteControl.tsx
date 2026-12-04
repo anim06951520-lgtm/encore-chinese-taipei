@@ -3,6 +3,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Delete,
   Grid,
   Info,
   Power,
@@ -18,6 +19,8 @@ interface RemoteControlProps {
   expanded: boolean
   muted: boolean
   volume: number
+  digitBuffer: string
+  notFoundChannel: string | null
   onToggleExpand: () => void
   onPrevChannel: () => void
   onNextChannel: () => void
@@ -29,13 +32,20 @@ interface RemoteControlProps {
   onPowerOff: () => void
   onStageCamera: () => void
   onStageConfetti: () => void
+  onDigitPress: (digit: string) => void
+  onDigitBackspace: () => void
+  onDigitSubmit: () => void
 }
+
+const DIGITS_1_TO_9 = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
 
 export function RemoteControl({
   channel,
   expanded,
   muted,
   volume,
+  digitBuffer,
+  notFoundChannel,
   onToggleExpand,
   onPrevChannel,
   onNextChannel,
@@ -47,6 +57,9 @@ export function RemoteControl({
   onPowerOff,
   onStageCamera,
   onStageConfetti,
+  onDigitPress,
+  onDigitBackspace,
+  onDigitSubmit,
 }: RemoteControlProps) {
   if (!expanded) {
     return (
@@ -65,6 +78,12 @@ export function RemoteControl({
       </div>
     )
   }
+
+  const miniDisplayText = notFoundChannel
+    ? `NO CH ${notFoundChannel}`
+    : digitBuffer
+      ? `CH ${digitBuffer.padEnd(4, '-')}`
+      : `CH ${channel.number} · ${muted ? 'MUTE' : `${Math.round(volume * 100)}%`}`
 
   return (
     <aside className="remote-dock" aria-label="電視遙控器">
@@ -91,9 +110,52 @@ export function RemoteControl({
           >
             <Power size={17} />
           </button>
-          <div className="remote-mini-display">
-            CH {channel.number} · {muted ? 'MUTE' : `${Math.round(volume * 100)}%`}
+          <div className={`remote-mini-display ${notFoundChannel ? 'is-error' : ''}`}>
+            {miniDisplayText}
           </div>
+        </div>
+
+        {/* Classic 0-9 TV Numeric Keypad */}
+        <div className="remote-numpad" role="group" aria-label="數字選台鍵盤">
+          {DIGITS_1_TO_9.map((digit) => (
+            <button
+              key={digit}
+              id={`btn-num-${digit}`}
+              type="button"
+              className="remote-num-key"
+              onClick={() => onDigitPress(digit)}
+            >
+              {digit}
+            </button>
+          ))}
+          <button
+            id="btn-num-back"
+            type="button"
+            className="remote-num-key is-fn"
+            onClick={onDigitBackspace}
+            aria-label="退格清除"
+            title="清除最後一碼"
+          >
+            <Delete size={13} />
+          </button>
+          <button
+            id="btn-num-0"
+            type="button"
+            className="remote-num-key"
+            onClick={() => onDigitPress('0')}
+          >
+            0
+          </button>
+          <button
+            id="btn-num-ok"
+            type="button"
+            className="remote-num-key is-ok"
+            onClick={onDigitSubmit}
+            aria-label="確認選台"
+            title="確認跳轉頻道"
+          >
+            OK
+          </button>
         </div>
 
         <div className="remote-rockers">
