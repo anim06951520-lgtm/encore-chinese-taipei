@@ -55,7 +55,7 @@ export function resolveChannelEmbedUrl(channel: Channel): string {
     return `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&playsinline=1`
   }
 
-  if (channel.kind === 'internal-stage') {
+  if (channel.kind === 'internal-stage' || channel.url.startsWith('./')) {
     const base = import.meta.env.BASE_URL || './'
     const normalizedPath = channel.url.startsWith('./')
       ? `${base}${channel.url.slice(2)}`

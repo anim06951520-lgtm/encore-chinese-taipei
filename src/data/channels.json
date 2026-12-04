@@ -48,6 +48,22 @@
     "createdAt": "2026-12-04T00:00:00Z"
   },
   {
+    "id": "ch-2030-super-wanan",
+    "number": 2030,
+    "title": "超級萬安 1-1",
+    "subtitle": "像素橫向捲軸冒險 · 參考瑪莉歐第一關 · 破關遇見像素版黃仁勳",
+    "kind": "iframe",
+    "url": "./game/",
+    "author": "Encore Chinese Taipei Core",
+    "description": "純白留白背景 × 8-Bit 像素畫風橫向捲軸單關卡遊戲！操作穿著西裝紅領帶的像素蔣萬安，挑戰致敬瑪莉歐 1-1 的問號磚塊、四根經典綠水管、栗子怪、綠龜殼與八階終點大階梯，拉下終點旗桿後即可在城堡前遇見身穿黑皮衣、高舉像素 GPU 的像素版黃仁勳！",
+    "tags": ["像素遊戲", "橫向捲軸", "1-1 單關", "像素蔣萬安", "像素黃仁勳"],
+    "status": "published",
+    "accentColor": "#76B900",
+    "supportsRemoteProtocol": false,
+    "sourceUrl": "https://github.com/hh81478072/encore-chinese-taipei",
+    "createdAt": "2026-12-04T00:00:00Z"
+  },
+  {
     "id": "ch-2099-submit",
     "number": 2099,
     "title": "訊號徵求中 · 換你上台",
