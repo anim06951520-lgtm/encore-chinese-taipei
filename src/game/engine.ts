@@ -15,6 +15,8 @@ import {
 import type { LevelData } from './level11'
 import { getSpriteBank } from './sprites'
 import type { SpriteBank } from './sprites'
+import { drawTaipeiCityBackdrop, getTaipeiBackdrop } from './taipeiBackdrop'
+import type { TaipeiBackdropBank } from './taipeiBackdrop'
 import { LEVEL_ROWS, TILE_SIZE, VIEW_HEIGHT, VIEW_WIDTH } from './types'
 import type {
   BlockBump,
@@ -55,6 +57,7 @@ const CONFETTI_COLORS = ['#76B900', '#E02838', '#0052B4', '#F5B82E', '#181B24', 
 export class SuperWananEngine {
   private ctx: CanvasRenderingContext2D
   private sprites: SpriteBank
+  private backdrop: TaipeiBackdropBank
   private onHudChange: (snapshot: GameHudSnapshot) => void
 
   private level!: LevelData
@@ -107,6 +110,7 @@ export class SuperWananEngine {
     this.ctx = ctx
     this.ctx.imageSmoothingEnabled = false
     this.sprites = getSpriteBank()
+    this.backdrop = getTaipeiBackdrop()
     this.onHudChange = onHudChange
 
     this.resetFullGame('title')
@@ -923,13 +927,10 @@ export class SuperWananEngine {
     const p = this.player
     const stopX = colToX(JENSEN_COL) - 24
 
-    // Pan camera smoothly to show the full finish plaza with Jensen Huang & Victory Castle
-    const targetCamX = Math.min(
-      this.level.cols * TILE_SIZE - VIEW_WIDTH,
-      colToX(FLAGPOLE_COL) - 48,
-    )
+    // Pan camera smoothly to show the full finish plaza with Jensen Huang & NVIDIA Constellation HQ
+    const targetCamX = this.level.cols * TILE_SIZE - VIEW_WIDTH
     if (this.cameraX < targetCamX) {
-      this.cameraX = Math.min(targetCamX, this.cameraX + 120 * dt)
+      this.cameraX = Math.min(targetCamX, this.cameraX + 130 * dt)
     }
 
     if (p.x < stopX) {
@@ -1074,23 +1075,22 @@ export class SuperWananEngine {
   }
 
   // ============================================================================
-  // RENDERING (PURE WHITE #FFFFFF BACKGROUND + CRISP PIXEL ART FOREGROUND)
+  // RENDERING (PIXEL TAIPEI CITYSCAPE + LANDMARKS + NVIDIA CONSTELLATION HQ)
   // ============================================================================
 
   private render(): void {
     const ctx = this.ctx
     const camX = Math.round(this.cameraX)
 
-    // Pure blank white background as requested ("背景先留白")
-    ctx.fillStyle = '#FFFFFF'
-    ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT)
+    // Pixel Taipei sky, Yangmingshan hills, urban skyline & iconic Taipei landmarks
+    drawTaipeiCityBackdrop(ctx, this.backdrop, camX, rowToY(GROUND_ROW), this.animClock)
 
     ctx.save()
     ctx.translate(-camX, 0)
 
-    // 1. Victory Castle & Flagpole (behind player/Jensen)
+    // 1. Flagpole & Pixel NVIDIA Constellation HQ (behind player/Jensen)
     this.drawFlagpole(ctx)
-    this.drawCastle(ctx)
+    this.drawNvidiaHQ(ctx)
 
     // 2. Visible tiles
     const startCol = Math.max(0, Math.floor(camX / TILE_SIZE) - 1)
@@ -1127,7 +1127,7 @@ export class SuperWananEngine {
       ctx.drawImage(this.sprites.items.coins[coinIdx], Math.round(c.x), Math.round(c.y))
     }
 
-    // 5. Pixel Jensen Huang waiting at the finish plaza!
+    // 5. Pixel Jensen Huang waiting in front of NVIDIA HQ!
     this.drawJensenHuang(ctx)
 
     // 6. Enemies
@@ -1152,15 +1152,15 @@ export class SuperWananEngine {
     ctx.font = 'bold 7px "Press Start 2P", monospace'
     ctx.textAlign = 'center'
     for (const s of this.scores) {
-      ctx.fillStyle = '#FFFFFF'
+      ctx.fillStyle = '#141722'
       ctx.fillText(s.text, Math.round(s.x + 7), Math.round(s.y + 1))
-      ctx.fillStyle = s.color ?? '#141722'
+      ctx.fillStyle = s.color === '#141722' ? '#FFFFFF' : (s.color ?? '#FFFFFF')
       ctx.fillText(s.text, Math.round(s.x + 6), Math.round(s.y))
     }
 
     ctx.restore()
 
-    // 9. Classic NES-style Top HUD (high-contrast crisp dark ink on pure white!)
+    // 9. Classic NES-style Top HUD (crisp drop-shadowed pixel text over blue sky!)
     this.drawHud(ctx)
   }
 
@@ -1237,81 +1237,20 @@ export class SuperWananEngine {
     ctx.fillRect(poleX - 14, fy + 2, 2, 2)
   }
 
-  private drawCastle(ctx: CanvasRenderingContext2D): void {
-    const cx = colToX(CASTLE_COL)
-    const groundY = rowToY(GROUND_ROW)
+  private drawNvidiaHQ(ctx: CanvasRenderingContext2D): void {
+    const sprite = this.backdrop.nvidiaHQ
+    const hx = colToX(CASTLE_COL)
+    const hy = rowToY(GROUND_ROW) - sprite.height
+    ctx.drawImage(sprite, hx, hy)
 
-    // Base fortress body (72x56 px)
-    const w = 72
-    const h = 52
-    const topY = groundY - h
-
-    ctx.fillStyle = '#1C1410'
-    ctx.fillRect(cx - 1, topY - 1, w + 2, h + 1)
-    ctx.fillStyle = '#C85620'
-    ctx.fillRect(cx, topY, w, h)
-
-    // Brick mortar stripes
-    ctx.fillStyle = '#7A2C0E'
-    for (let y = topY + 8; y < groundY; y += 8) {
-      ctx.fillRect(cx, y, w, 1)
-    }
-
-    // Battlements across top
-    for (let i = 0; i < 5; i += 1) {
-      const bx = cx + i * 15
-      ctx.fillStyle = '#1C1410'
-      ctx.fillRect(bx - 1, topY - 9, 12, 9)
-      ctx.fillStyle = '#E88C54'
-      ctx.fillRect(bx, topY - 8, 10, 8)
-    }
-
-    // Upper central tower
-    const tw = 38
-    const th = 28
-    const tx = cx + (w - tw) / 2
-    const ty = topY - th
-    ctx.fillStyle = '#1C1410'
-    ctx.fillRect(tx - 1, ty - 1, tw + 2, th + 1)
-    ctx.fillStyle = '#C85620'
-    ctx.fillRect(tx, ty, tw, th)
-
-    // Tower battlements
-    for (let i = 0; i < 3; i += 1) {
-      const bx = tx + i * 14
-      ctx.fillStyle = '#1C1410'
-      ctx.fillRect(bx - 1, ty - 8, 11, 8)
-      ctx.fillStyle = '#E88C54'
-      ctx.fillRect(bx, ty - 7, 9, 7)
-    }
-
-    // Tower windows
-    ctx.fillStyle = '#141722'
-    ctx.fillRect(tx + 7, ty + 8, 7, 10)
-    ctx.fillRect(tx + tw - 14, ty + 8, 7, 10)
-
-    // Iconic green GPU victory banner on castle roof once cleared!
+    // Animated neon green AI shimmer on the NVIDIA logo during victory celebration!
     if (this.phase === 'victory-dialogue' || this.phase === 'walk-to-jensen') {
-      const fx = tx + tw / 2 - 1
-      ctx.fillStyle = '#141722'
-      ctx.fillRect(fx, ty - 24, 2, 18)
-      ctx.fillStyle = '#141722'
-      ctx.fillRect(fx + 2, ty - 24, 16, 10)
-      ctx.fillStyle = '#76B900'
-      ctx.fillRect(fx + 3, ty - 23, 14, 8)
-      ctx.fillStyle = '#B8FF2C'
-      ctx.fillRect(fx + 6, ty - 21, 8, 4)
+      const pulse = Math.floor(this.animClock * 8) % 2 === 0
+      ctx.fillStyle = pulse ? '#B8FF2C' : '#76B900'
+      ctx.fillRect(hx + 64, hy + 19, 2, 2)
+      ctx.fillRect(hx + 106, hy + 19, 2, 2)
+      ctx.fillRect(hx + 85, hy + 13, 2, 2)
     }
-
-    // Arched dark castle doorway
-    const dw = 20
-    const dh = 26
-    const dx = cx + (w - dw) / 2
-    const dy = groundY - dh
-    ctx.fillStyle = '#141722'
-    ctx.fillRect(dx, dy + 6, dw, dh - 6)
-    ctx.fillRect(dx + 2, dy + 3, dw - 4, 4)
-    ctx.fillRect(dx + 5, dy, dw - 10, 4)
   }
 
   private drawJensenHuang(ctx: CanvasRenderingContext2D): void {
@@ -1336,7 +1275,9 @@ export class SuperWananEngine {
     if (this.cameraX > colToX(FLAGPOLE_COL) - 180) {
       ctx.font = 'bold 6px "Press Start 2P", monospace'
       ctx.textAlign = 'center'
-      ctx.fillStyle = '#76B900'
+      ctx.fillStyle = '#141722'
+      ctx.fillText('JENSEN', jx + sprite.width / 2 + 1, jy - 5)
+      ctx.fillStyle = '#B8FF2C'
       ctx.fillText('JENSEN', jx + sprite.width / 2, jy - 6)
     }
   }
@@ -1420,28 +1361,28 @@ export class SuperWananEngine {
 
   private drawHud(ctx: CanvasRenderingContext2D): void {
     ctx.font = '7px "Press Start 2P", monospace'
-    ctx.fillStyle = '#141722'
 
-    ctx.textAlign = 'left'
-    ctx.fillText('WAN-AN', 14, 14)
-    ctx.fillText(String(this.score).padStart(6, '0'), 14, 24)
+    const drawShadowText = (text: string, x: number, y: number, color: string, align: CanvasTextAlign) => {
+      ctx.textAlign = align
+      ctx.fillStyle = '#141722'
+      ctx.fillText(text, x + 1, y + 1)
+      ctx.fillStyle = color
+      ctx.fillText(text, x, y)
+    }
 
-    ctx.textAlign = 'center'
-    ctx.fillText('COINS', 136, 14)
-    ctx.fillStyle = '#D48A00'
-    ctx.fillText(`x${String(this.coins).padStart(2, '0')}`, 136, 24)
+    drawShadowText('WAN-AN', 14, 14, '#FFFFFF', 'left')
+    drawShadowText(String(this.score).padStart(6, '0'), 14, 24, '#FFFFFF', 'left')
 
-    ctx.fillStyle = '#141722'
-    ctx.fillText('WORLD', 230, 14)
-    ctx.fillText('1-1', 230, 24)
+    drawShadowText('COINS', 136, 14, '#FFFFFF', 'center')
+    drawShadowText(`x${String(this.coins).padStart(2, '0')}`, 136, 24, '#FFE259', 'center')
 
-    ctx.fillText('LIVES', 306, 14)
-    ctx.fillStyle = '#E02838'
-    ctx.fillText(`♥${this.lives}`, 306, 24)
+    drawShadowText('TAIPEI', 230, 14, '#FFFFFF', 'center')
+    drawShadowText('1-1', 230, 24, '#FFFFFF', 'center')
 
-    ctx.textAlign = 'right'
-    ctx.fillStyle = '#141722'
-    ctx.fillText('TIME', VIEW_WIDTH - 14, 14)
-    ctx.fillText(String(this.timeLeft).padStart(3, '0'), VIEW_WIDTH - 14, 24)
+    drawShadowText('LIVES', 306, 14, '#FFFFFF', 'center')
+    drawShadowText(`♥${this.lives}`, 306, 24, '#FF6B78', 'center')
+
+    drawShadowText('TIME', VIEW_WIDTH - 14, 14, '#FFFFFF', 'right')
+    drawShadowText(String(this.timeLeft).padStart(3, '0'), VIEW_WIDTH - 14, 24, '#FFFFFF', 'right')
   }
 }

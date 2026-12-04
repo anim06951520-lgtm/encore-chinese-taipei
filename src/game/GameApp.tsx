@@ -265,7 +265,7 @@ export function GameApp() {
             <div className="pixel-card title-card">
               <div className="title-badge">CH 2030 · WORLD 1-1</div>
               <h1 className="title-heading">超級萬安 1-1</h1>
-              <p className="title-sub">像素橫向捲軸冒險 · 破關遇見像素版黃仁勳</p>
+              <p className="title-sub">台北市政府出發 → 台北地標巡禮 → 輝達總部遇見黃仁勳</p>
 
               <div className="title-cast">
                 <div className="cast-chip">

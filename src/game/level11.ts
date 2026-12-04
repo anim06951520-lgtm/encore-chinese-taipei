@@ -1,12 +1,12 @@
 import { LEVEL_ROWS, TILE_SIZE } from './types'
 import type { EnemyKind, TileKind, VictoryDialogueLine } from './types'
 
-export const LEVEL_COLS = 216
+export const LEVEL_COLS = 222
 export const GROUND_ROW = 13 // rows 13 & 14 are ground
 export const CHECKPOINT_COL = 96
 export const FLAGPOLE_COL = 198
-export const JENSEN_COL = 205
-export const CASTLE_COL = 208
+export const JENSEN_COL = 204
+export const CASTLE_COL = 207
 
 export interface EnemySpawn {
   kind: EnemyKind
@@ -26,12 +26,12 @@ export const VICTORY_DIALOGUE: VictoryDialogueLine[] = [
   {
     speaker: 'jensen',
     name: '像素黃仁勳',
-    text: '萬安！恭喜你一口氣衝破 1-1 終點旗桿！這段跳躍算力簡直是次世代等級！',
+    text: '萬安！歡迎從台北市政府一路衝到輝達台灣總部！這段跳躍算力簡直是次世代等級！',
   },
   {
     speaker: 'wanan',
     name: '像素蔣萬安',
-    text: '仁勳兄久等了！一路閃過水管跟栗子怪，就是為了來終點跟你擊掌！',
+    text: '仁勳兄久等了！沿路跑過 101、國父紀念館、中正紀念堂跟總統府，就是為了來輝達總部跟你擊掌！',
   },
   {
     speaker: 'jensen',
