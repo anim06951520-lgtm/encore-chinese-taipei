@@ -146,6 +146,7 @@ export class SuperWananEngine {
   }
 
   public setKeyInput(key: 'left' | 'right' | 'jump' | 'sprint', pressed: boolean): void {
+    if (pressed && this.phase !== 'playing') return
     if (key === 'jump' && pressed && !this.input.jump) {
       this.input.jumpJustPressed = true
     }
@@ -177,10 +178,12 @@ export class SuperWananEngine {
   public togglePause(): void {
     if (this.phase === 'playing') {
       this.phase = 'paused'
+      this.clearInputs()
       chiptune.stopBgm()
       this.pushHud()
     } else if (this.phase === 'paused') {
       this.phase = 'playing'
+      this.clearInputs()
       chiptune.startBgm()
       this.pushHud()
     }
@@ -215,6 +218,7 @@ export class SuperWananEngine {
   }
 
   private loadStageAtSpawn(targetPhase: GamePhase, useCheckpoint: boolean): void {
+    this.clearInputs()
     this.level = buildLevel11()
     this.timeLeft = 400
     this.timeAccum = 0
@@ -829,6 +833,7 @@ export class SuperWananEngine {
   private triggerDeath(): void {
     if (this.phase === 'dying') return
     this.phase = 'dying'
+    this.clearInputs()
     this.player.deadVy = -260
     this.player.deadTimer = 1.5
     chiptune.playDie()
@@ -863,6 +868,7 @@ export class SuperWananEngine {
     const p = this.player
     if (p.x + p.w >= poleX - 2 && p.x <= poleX + 8) {
       this.phase = 'flag-slide'
+      this.clearInputs()
       p.x = poleX - p.w + 2
       p.vx = 0
       p.vy = 0

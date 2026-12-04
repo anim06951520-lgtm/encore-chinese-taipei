@@ -173,7 +173,9 @@ export function GameApp() {
       const mapped = mapKey(event.code)
       if (mapped) {
         event.preventDefault()
-        engine.setKeyInput(mapped, true)
+        if (!event.repeat) {
+          engine.setKeyInput(mapped, true)
+        }
       }
     }
 
@@ -191,30 +193,50 @@ export function GameApp() {
       engineRef.current?.clearInputs()
     }
 
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        engineRef.current?.clearInputs()
+      }
+    }
+
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', onBlur)
+    document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
     }
   }, [handleToggleMute])
 
+  // Ensure any held touch/keyboard inputs are cleared whenever leaving active gameplay
+  useEffect(() => {
+    if (hud.phase !== 'playing') {
+      engineRef.current?.clearInputs()
+    }
+  }, [hud.phase])
+
   const bindTouchKey = (key: 'left' | 'right' | 'jump' | 'sprint') => ({
-    onPointerDown: (e: React.PointerEvent) => {
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
       e.preventDefault()
       chiptune.unlock()
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId)
+      } catch {
+        // Ignore if pointer capture is unsupported
+      }
       engineRef.current?.setKeyInput(key, true)
     },
-    onPointerUp: (e: React.PointerEvent) => {
+    onPointerUp: (e: React.PointerEvent<HTMLButtonElement>) => {
       e.preventDefault()
-      engineRef.current?.setKeyInput(key, false)
-    },
-    onPointerLeave: () => {
       engineRef.current?.setKeyInput(key, false)
     },
     onPointerCancel: () => {
+      engineRef.current?.setKeyInput(key, false)
+    },
+    onLostPointerCapture: () => {
       engineRef.current?.setKeyInput(key, false)
     },
   })
