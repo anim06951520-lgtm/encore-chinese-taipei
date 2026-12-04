@@ -2,6 +2,8 @@ import staticChannels from '../data/channels.json'
 import type { Channel } from '../types/channel'
 import { fetchSupabaseChannels } from './supabaseProvider'
 
+declare const __APP_BUILD_ID__: string
+
 export type DataProviderMode = 'static' | 'supabase'
 
 const DEFAULT_CHANNELS: Channel[] = (staticChannels as Channel[])
@@ -41,7 +43,8 @@ export function getStaticChannelsSync(): Channel[] {
 }
 
 /**
- * Convert common YouTube URLs into privacy-enhanced embed URLs.
+ * Convert common YouTube URLs into privacy-enhanced embed URLs,
+ * and normalize internal stage URLs with BASE_URL + build cache-buster.
  */
 export function resolveChannelEmbedUrl(channel: Channel): string {
   if (channel.kind === 'youtube') {
@@ -53,8 +56,13 @@ export function resolveChannelEmbedUrl(channel: Channel): string {
   }
 
   if (channel.kind === 'internal-stage') {
-    const separator = channel.url.includes('?') ? '&' : '?'
-    return `${channel.url}${separator}embedded=1&autostart=1`
+    const base = import.meta.env.BASE_URL || './'
+    const normalizedPath = channel.url.startsWith('./')
+      ? `${base}${channel.url.slice(2)}`
+      : channel.url
+    const separator = normalizedPath.includes('?') ? '&' : '?'
+    const buildId = typeof __APP_BUILD_ID__ === 'string' ? __APP_BUILD_ID__ : 'dev'
+    return `${normalizedPath}${separator}embedded=1&autostart=1&v=${buildId}`
   }
 
   return channel.url

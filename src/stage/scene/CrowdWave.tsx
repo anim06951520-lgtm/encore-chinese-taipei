@@ -133,12 +133,11 @@ export function CrowdWave({ sceneTheme = 'arena' }: { sceneTheme?: SceneTheme })
 
       <instancedMesh ref={sticksRef} args={[undefined, undefined, CROWD_COUNT]}>
         <cylinderGeometry args={[0.04, 0.04, 0.52, 8]} />
-        <meshStandardMaterial
-          color="#ffffff"
-          emissive={isRostrum ? '#000000' : '#ffffff'}
-          emissiveIntensity={isRostrum ? 0 : 1.15}
-          toneMapped={isRostrum}
-        />
+        {isRostrum ? (
+          <meshStandardMaterial color="#ffffff" roughness={0.65} />
+        ) : (
+          <meshBasicMaterial color="#ffffff" toneMapped={false} />
+        )}
       </instancedMesh>
 
       {isRostrum && (
