@@ -1,55 +1,158 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { Color, DoubleSide, InstancedMesh, Object3D } from 'three'
+import {
+  Color,
+  DoubleSide,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Object3D,
+  PlaneGeometry,
+  ShaderMaterial,
+} from 'three'
 import type { SceneTheme } from '../../protocol/remoteProtocol'
 import { createRocFlagTexture } from './rostrumTextures'
 
-const CROWD_COUNT = 260
+const ROWS = 10
+const COLS = 36
+const CROWD_COUNT = ROWS * COLS
 const STICK_PALETTE = ['#D92B3A', '#FFFFFF', '#0052B4', '#1B76E3']
 const DAYTIME_SHIRT_PALETTE = ['#2A4B7C', '#B83232', '#3F6E58', '#C88D32', '#4D5C75', '#E8E3D8']
 
 interface SpectatorSeed {
+  row: number
+  col: number
   x: number
   z: number
   y: number
+  u0: number
+  v0: number
+  uSize: number
+  vSize: number
   phase: number
   scale: number
   stickColor: string
   dayShirtColor: string
+  tiltJitter: number
 }
 
-export function CrowdWave({ sceneTheme = 'arena' }: { sceneTheme?: SceneTheme }) {
+const CARD_VERTEX_SHADER = /* glsl */ `
+  attribute vec4 aTileUv;
+  varying vec2 vTileUv;
+  varying vec2 vLocalUv;
+  void main() {
+    vLocalUv = uv;
+    vTileUv = aTileUv.xy + uv * aTileUv.zw;
+    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+  }
+`
+
+const CARD_FRAGMENT_SHADER = /* glsl */ `
+  uniform sampler2D uFlagMap;
+  uniform float uOpacity;
+  varying vec2 vTileUv;
+  varying vec2 vLocalUv;
+  void main() {
+    vec4 tex = texture2D(uFlagMap, vTileUv);
+    float edge = min(min(vLocalUv.x, 1.0 - vLocalUv.x), min(vLocalUv.y, 1.0 - vLocalUv.y));
+    float borderMask = smoothstep(0.035, 0.08, edge);
+    vec3 cardColor = mix(tex.rgb * 0.58, tex.rgb * 1.18, borderMask);
+    gl_FragColor = vec4(cardColor, uOpacity);
+  }
+`
+
+export function CrowdWave({
+  sceneTheme = 'arena',
+  flagStuntActive = false,
+}: {
+  sceneTheme?: SceneTheme
+  flagStuntActive?: boolean
+}) {
   const bodiesRef = useRef<InstancedMesh | null>(null)
   const sticksRef = useRef<InstancedMesh | null>(null)
   const flagsRef = useRef<InstancedMesh | null>(null)
+  const cardsRef = useRef<InstancedMesh | null>(null)
+  const stuntProgressRef = useRef(0)
   const dummy = useMemo(() => new Object3D(), [])
-  const flagTexture = useMemo(() => createRocFlagTexture(256, 170), [])
 
-  useEffect(() => {
-    return () => flagTexture.dispose()
-  }, [flagTexture])
+  const flagTexture = useMemo(() => createRocFlagTexture(960, 640), [])
 
   const seeds = useMemo<SpectatorSeed[]>(() => {
     const items: SpectatorSeed[] = []
-    for (let i = 0; i < CROWD_COUNT; i++) {
-      const ring = Math.floor(i / 44)
-      const angle = ((i % 44) / 44) * Math.PI * 1.45 - Math.PI * 0.725
-      const radius = 7.4 + ring * 1.55 + ((i * 19) % 10) * 0.06
-      const x = Math.sin(angle) * radius
-      const z = Math.cos(angle) * radius + 1.2
-      const y = ring * 0.28
-      items.push({
-        x,
-        z,
-        y,
-        phase: angle * 2.2 + ring * 0.55,
-        scale: 0.85 + ((i * 7) % 10) * 0.03,
-        stickColor: STICK_PALETTE[i % STICK_PALETTE.length],
-        dayShirtColor: DAYTIME_SHIRT_PALETTE[i % DAYTIME_SHIRT_PALETTE.length],
-      })
+    const uStep = 1 / COLS
+    const vStep = 1 / ROWS
+
+    for (let row = 0; row < ROWS; row++) {
+      // Sweeping front-facing stadium grandstand bowl:
+      // row 0 = closest to stage (top of flag on screen, v -> 1)
+      // row ROWS-1 = closest to viewer (bottom of flag on screen, v -> 0)
+      const radius = 6.3 + row * 0.78
+      const y = row * 0.22
+      for (let col = 0; col < COLS; col++) {
+        const idx = row * COLS + col
+        // Map col 0 -> left (-X), col COLS-1 -> right (+X) across a clean 136-degree stadium arc
+        const tCol = col / (COLS - 1)
+        const angle = (tCol - 0.5) * Math.PI * 0.78
+        const x = Math.sin(angle) * radius
+        const z = Math.cos(angle) * radius + 0.5
+
+        items.push({
+          row,
+          col,
+          x,
+          z,
+          y,
+          u0: col * uStep,
+          // flipY CanvasTexture: v=1 is TOP (blue canton), v=0 is BOTTOM (red field)
+          v0: 1 - (row + 1) * vStep,
+          uSize: uStep,
+          vSize: vStep,
+          phase: angle * 2.4 + row * 0.45,
+          scale: 0.84 + ((idx * 7) % 10) * 0.024,
+          stickColor: STICK_PALETTE[idx % STICK_PALETTE.length],
+          dayShirtColor: DAYTIME_SHIRT_PALETTE[idx % DAYTIME_SHIRT_PALETTE.length],
+          tiltJitter: (((idx * 13) % 11) - 5) * 0.012,
+        })
+      }
     }
     return items
   }, [])
+
+  // Build instanced card geometry with per-spectator flag UV slice attribute (aTileUv)
+  const cardGeometry = useMemo(() => {
+    const geo = new PlaneGeometry(0.74, 0.72)
+    const tileUvs = new Float32Array(CROWD_COUNT * 4)
+    seeds.forEach((s, idx) => {
+      tileUvs[idx * 4 + 0] = s.u0
+      tileUvs[idx * 4 + 1] = s.v0
+      tileUvs[idx * 4 + 2] = s.uSize
+      tileUvs[idx * 4 + 3] = s.vSize
+    })
+    geo.setAttribute('aTileUv', new InstancedBufferAttribute(tileUvs, 4))
+    return geo
+  }, [seeds])
+
+  const cardMaterial = useMemo(
+    () =>
+      new ShaderMaterial({
+        uniforms: {
+          uFlagMap: { value: flagTexture },
+          uOpacity: { value: 0 },
+        },
+        vertexShader: CARD_VERTEX_SHADER,
+        fragmentShader: CARD_FRAGMENT_SHADER,
+        side: DoubleSide,
+        transparent: true,
+      }),
+    [flagTexture],
+  )
+
+  useEffect(() => {
+    return () => {
+      flagTexture.dispose()
+      cardGeometry.dispose()
+      cardMaterial.dispose()
+    }
+  }, [flagTexture, cardGeometry, cardMaterial])
 
   const isRostrum = sceneTheme === 'rostrum'
 
@@ -74,16 +177,25 @@ export function CrowdWave({ sceneTheme = 'arena' }: { sceneTheme?: SceneTheme })
     }
   }, [seeds, isRostrum])
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     const t = clock.getElapsedTime() * 3.8
     const bodies = bodiesRef.current
     const sticks = sticksRef.current
     const flags = flagsRef.current
+    const cards = cardsRef.current
     if (!bodies || !sticks) return
+
+    // Smoothly ramp overall stadium card-stunt lift in Arena mode
+    const targetStunt = !isRostrum && flagStuntActive ? 1 : 0
+    const stepSpeed = Math.min(1, delta * 1.65)
+    stuntProgressRef.current += (targetStunt - stuntProgressRef.current) * stepSpeed
+    const globalLift = stuntProgressRef.current
+
+    cardMaterial.uniforms.uOpacity.value = Math.min(1, globalLift * 1.45)
 
     for (let i = 0; i < seeds.length; i++) {
       const s = seeds[i]
-      const hop = Math.abs(Math.sin(t + s.phase)) * 0.22
+      const hop = Math.abs(Math.sin(t + s.phase)) * (0.22 * (1 - globalLift * 0.65))
       const groundY = isRostrum ? 0 : s.y
 
       // Spectator body
@@ -93,7 +205,8 @@ export function CrowdWave({ sceneTheme = 'arena' }: { sceneTheme?: SceneTheme })
       dummy.updateMatrix()
       bodies.setMatrixAt(i, dummy.matrix)
 
-      // Glowstick (Arena) or Flagpole (Rostrum)
+      // Glowstick (Arena) or Flagpole (Rostrum) — tuck away smoothly while raising flag cards
+      const stickVisibility = isRostrum ? 1 : Math.max(0.001, 1 - globalLift * 1.35)
       const waveTilt = Math.sin(t * 1.3 + s.phase) * 0.52
       const poleX = s.x + 0.24
       const poleY = groundY + (isRostrum ? 1.38 : 1.25) + hop
@@ -101,11 +214,15 @@ export function CrowdWave({ sceneTheme = 'arena' }: { sceneTheme?: SceneTheme })
 
       dummy.position.set(poleX, poleY, poleZ)
       dummy.rotation.set(0.12, 0, waveTilt)
-      dummy.scale.set(isRostrum ? 0.45 : 1, isRostrum ? 1.45 : 1, isRostrum ? 0.45 : 1)
+      dummy.scale.set(
+        (isRostrum ? 0.45 : 1) * stickVisibility,
+        (isRostrum ? 1.45 : 1) * stickVisibility,
+        (isRostrum ? 0.45 : 1) * stickVisibility,
+      )
       dummy.updateMatrix()
       sticks.setMatrixAt(i, dummy.matrix)
 
-      // Waving ROC Flag cloth attached to the upper tip of the flagpole
+      // Waving ROC Flag cloth on pole (Rostrum only)
       if (flags && isRostrum) {
         const tipOffsetX = -Math.sin(waveTilt) * 0.28 + 0.22
         const tipOffsetY = Math.cos(waveTilt) * 0.24
@@ -115,12 +232,39 @@ export function CrowdWave({ sceneTheme = 'arena' }: { sceneTheme?: SceneTheme })
         dummy.updateMatrix()
         flags.setMatrixAt(i, dummy.matrix)
       }
+
+      // Arena Stadium Card Stunt: 360 spectators raise placards overhead in a wave to assemble a giant ROC flag
+      if (cards && !isRostrum) {
+        // Subtle left-to-right wave offset so cards rise organically across the stadium
+        const waveBias = s.col / COLS
+        const localLift = Math.max(0, Math.min(1, globalLift * 1.35 - waveBias * 0.35))
+        if (localLift <= 0.01) {
+          dummy.position.set(s.x, groundY + 0.5, s.z)
+          dummy.scale.set(0.001, 0.001, 0.001)
+          dummy.updateMatrix()
+          cards.setMatrixAt(i, dummy.matrix)
+        } else {
+          // Scale card width slightly with row radius so outer rows stay tightly tiled without wide gaps
+          const rowWidthScale = 0.72 + s.row * 0.082
+          const cardLiftY = groundY + 1.15 + localLift * 0.58 + Math.sin(t * 0.9 + s.phase) * 0.045
+          dummy.position.set(s.x, cardLiftY, s.z)
+          // Tilt cards upward & toward camera (+Z) so the giant flag mosaic reads clearly from Wide & Aerial views
+          dummy.rotation.set(-1.12 + s.tiltJitter, 0, s.tiltJitter * 0.6)
+          dummy.scale.set(rowWidthScale * localLift, 1.08 * localLift, 1)
+          dummy.updateMatrix()
+          cards.setMatrixAt(i, dummy.matrix)
+        }
+      }
     }
 
     bodies.instanceMatrix.needsUpdate = true
     sticks.instanceMatrix.needsUpdate = true
     if (flags && isRostrum) {
       flags.instanceMatrix.needsUpdate = true
+    }
+    if (cards && !isRostrum) {
+      cards.visible = globalLift > 0.008
+      cards.instanceMatrix.needsUpdate = true
     }
   })
 
@@ -145,6 +289,14 @@ export function CrowdWave({ sceneTheme = 'arena' }: { sceneTheme?: SceneTheme })
           <planeGeometry args={[0.44, 0.3]} />
           <meshStandardMaterial map={flagTexture} side={DoubleSide} roughness={0.55} />
         </instancedMesh>
+      )}
+
+      {!isRostrum && (
+        <instancedMesh
+          ref={cardsRef}
+          args={[cardGeometry, cardMaterial, CROWD_COUNT]}
+          visible={false}
+        />
       )}
     </group>
   )

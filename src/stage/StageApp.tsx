@@ -1,6 +1,7 @@
 import { Canvas } from '@react-three/fiber'
 import {
   Camera,
+  Flag,
   Landmark,
   Play,
   Sparkles,
@@ -19,6 +20,10 @@ import { RostrumStageScene } from './scene/RostrumStageScene'
 import { useStageStore } from './stageStore'
 
 const stageContent = rawContent as StageContentData
+
+// Arena stadium flag card stunt schedule: every 2 minutes (120s), hold for 30 seconds
+const FLAG_STUNT_INTERVAL_SEC = 120
+const FLAG_STUNT_DURATION_SEC = 30
 
 const CAMERA_LABEL = {
   wide: '全景視角',
@@ -48,6 +53,8 @@ export function StageApp() {
     volume,
     beatStep,
     activeCheer,
+    flagStuntActive,
+    flagStuntRemainingSec,
     setStarted,
     setSceneTheme,
     cycleSceneTheme,
@@ -59,23 +66,76 @@ export function StageApp() {
     setVolume,
     setBeatStep,
     setActiveCheer,
+    setFlagStuntState,
   } = useStageStore()
 
   const confettiCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const confettiRef = useRef<ConfettiCanvasController | null>(null)
   const cheerTimerRef = useRef<number | null>(null)
+  const stuntSecondsRef = useRef({ elapsedIdle: 0, remainingActive: 0 })
+
+  const showCheerToast = useCallback(
+    (message: string, durationMs = 2800) => {
+      setActiveCheer(message)
+      if (cheerTimerRef.current !== null) {
+        window.clearTimeout(cheerTimerRef.current)
+      }
+      cheerTimerRef.current = window.setTimeout(() => setActiveCheer(null), durationMs)
+    },
+    [setActiveCheer],
+  )
 
   const triggerEncoreConfetti = useCallback(() => {
     confettiRef.current?.burst(125)
     synthEngine.playConfettiPop()
     const cheers = stageContent.crowdCheers
     const nextCheer = cheers[Math.floor(Math.random() * cheers.length)]
-    setActiveCheer(nextCheer)
-    if (cheerTimerRef.current !== null) {
-      window.clearTimeout(cheerTimerRef.current)
+    showCheerToast(nextCheer, 2600)
+  }, [showCheerToast])
+
+  const triggerManualFlagStunt = useCallback(() => {
+    synthEngine.playTvPowerOn()
+    stuntSecondsRef.current = {
+      elapsedIdle: 0,
+      remainingActive: FLAG_STUNT_DURATION_SEC,
     }
-    cheerTimerRef.current = window.setTimeout(() => setActiveCheer(null), 2600)
-  }, [setActiveCheer])
+    setFlagStuntState(true, FLAG_STUNT_DURATION_SEC)
+    showCheerToast('全場舉牌應援！拼出青天白日滿地紅大國旗！（維持 30 秒）', 4000)
+  }, [setFlagStuntState, showCheerToast])
+
+  // Automatic 2-minute interval stadium flag card stunt (holds for 30s) in Arena mode
+  useEffect(() => {
+    if (!started || sceneTheme !== 'arena') {
+      stuntSecondsRef.current = { elapsedIdle: 0, remainingActive: 0 }
+      setFlagStuntState(false, 0)
+      return
+    }
+
+    const timer = window.setInterval(() => {
+      const state = stuntSecondsRef.current
+      if (state.remainingActive > 0) {
+        state.remainingActive -= 1
+        if (state.remainingActive <= 0) {
+          state.remainingActive = 0
+          state.elapsedIdle = 0
+          setFlagStuntState(false, 0)
+        } else {
+          setFlagStuntState(true, state.remainingActive)
+        }
+      } else {
+        state.elapsedIdle += 1
+        if (state.elapsedIdle >= FLAG_STUNT_INTERVAL_SEC) {
+          state.elapsedIdle = 0
+          state.remainingActive = FLAG_STUNT_DURATION_SEC
+          setFlagStuntState(true, FLAG_STUNT_DURATION_SEC)
+          synthEngine.playTvPowerOn()
+          showCheerToast('全場舉牌應援！拼出青天白日滿地紅大國旗！（維持 30 秒）', 4000)
+        }
+      }
+    }, 1000)
+
+    return () => window.clearInterval(timer)
+  }, [started, sceneTheme, setFlagStuntState, showCheerToast])
 
   // Initialize 2D Canvas confetti controller & window resize handler
   useEffect(() => {
@@ -177,7 +237,7 @@ export function StageApp() {
       style={{ backgroundColor: sceneTheme === 'rostrum' ? '#BEE0FA' : '#071122' }}
     >
       <div className="stage-canvas-wrap">
-        <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 5.2, 13.8], fov: 46 }}>
+        <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 6.8, 16.8], fov: 46 }}>
           {sceneTheme === 'rostrum' ? (
             <RostrumStageScene cameraPreset={cameraPreset} troupeMode={troupeMode} />
           ) : (
@@ -186,6 +246,7 @@ export function StageApp() {
               troupeMode={troupeMode}
               slogans={stageContent.arenaSlogans}
               beatStep={beatStep}
+              flagStuntActive={flagStuntActive}
             />
           )}
         </Canvas>
@@ -260,6 +321,19 @@ export function StageApp() {
               <Sparkles size={15} />
               安可彩帶
             </button>
+
+            {sceneTheme === 'arena' && (
+              <button
+                id="btn-stage-flag-stunt"
+                type="button"
+                className={`stage-pill-btn ${flagStuntActive ? 'is-accent' : ''}`}
+                onClick={triggerManualFlagStunt}
+                title="每 2 分鐘自動舉牌拼國旗並維持 30 秒，也可點此立即預覽"
+              >
+                <Flag size={15} />
+                {flagStuntActive ? `舉牌拼國旗 (${flagStuntRemainingSec}s)` : '舉牌拼國旗'}
+              </button>
+            )}
 
             <button
               id="btn-stage-troupe-toggle"

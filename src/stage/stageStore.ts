@@ -12,6 +12,8 @@ interface StageStoreState {
   beatStep: number
   infoOpen: boolean
   activeCheer: string | null
+  flagStuntActive: boolean
+  flagStuntRemainingSec: number
   setStarted: (started: boolean) => void
   setSceneTheme: (scene: SceneTheme) => void
   cycleSceneTheme: () => void
@@ -25,6 +27,7 @@ interface StageStoreState {
   setBeatStep: (step: number) => void
   setInfoOpen: (open: boolean) => void
   setActiveCheer: (cheer: string | null) => void
+  setFlagStuntState: (active: boolean, remainingSec: number) => void
 }
 
 function getSearchParams() {
@@ -62,6 +65,8 @@ export const useStageStore = create<StageStoreState>((set) => ({
   beatStep: 0,
   infoOpen: false,
   activeCheer: null,
+  flagStuntActive: false,
+  flagStuntRemainingSec: 0,
 
   setStarted: (started) => set({ started }),
   setSceneTheme: (sceneTheme) => set({ sceneTheme }),
@@ -88,4 +93,6 @@ export const useStageStore = create<StageStoreState>((set) => ({
   setBeatStep: (beatStep) => set({ beatStep }),
   setInfoOpen: (infoOpen) => set({ infoOpen }),
   setActiveCheer: (activeCheer) => set({ activeCheer }),
+  setFlagStuntState: (flagStuntActive, flagStuntRemainingSec) =>
+    set({ flagStuntActive, flagStuntRemainingSec }),
 }))

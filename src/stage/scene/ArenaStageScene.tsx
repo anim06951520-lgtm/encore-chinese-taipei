@@ -12,12 +12,13 @@ interface ArenaStageSceneProps {
   troupeMode: TroupeMode
   slogans: string[]
   beatStep: number
+  flagStuntActive: boolean
 }
 
 const CAMERA_TARGETS: Record<CameraPreset, { pos: [number, number, number]; look: [number, number, number] }> = {
-  wide: { pos: [0, 5.2, 13.8], look: [0, 2.2, 0] },
+  wide: { pos: [0, 6.8, 16.8], look: [0, 2.0, 1.0] },
   close: { pos: [0.4, 2.8, 6.2], look: [0, 1.9, 0] },
-  aerial: { pos: [9.5, 11.5, 14.5], look: [0, 1.5, 0] },
+  aerial: { pos: [8.8, 13.8, 16.5], look: [0, 1.5, 2.8] },
 }
 
 function createMainLedTexture(): CanvasTexture {
@@ -129,7 +130,13 @@ function SweepingBeams({ beatStep }: { beatStep: number }) {
   )
 }
 
-export function ArenaStageScene({ cameraPreset, troupeMode, slogans, beatStep }: ArenaStageSceneProps) {
+export function ArenaStageScene({
+  cameraPreset,
+  troupeMode,
+  slogans,
+  beatStep,
+  flagStuntActive,
+}: ArenaStageSceneProps) {
   const ledTexture = useMemo(() => createMainLedTexture(), [])
 
   useEffect(() => {
@@ -227,7 +234,7 @@ export function ArenaStageScene({ cameraPreset, troupeMode, slogans, beatStep }:
 
       <SweepingBeams beatStep={beatStep} />
       <Performers troupeMode={troupeMode} />
-      <CrowdWave />
+      <CrowdWave flagStuntActive={flagStuntActive} />
       <FloatingBanners slogans={slogans} />
 
       <CameraRig preset={cameraPreset} />
@@ -235,10 +242,10 @@ export function ArenaStageScene({ cameraPreset, troupeMode, slogans, beatStep }:
         makeDefault
         enablePan={false}
         minDistance={4.8}
-        maxDistance={23}
-        minPolarAngle={0.3}
+        maxDistance={27}
+        minPolarAngle={0.28}
         maxPolarAngle={Math.PI / 2 - 0.08}
-        target={[0, 2, 0]}
+        target={[0, 2, 0.8]}
       />
     </>
   )
