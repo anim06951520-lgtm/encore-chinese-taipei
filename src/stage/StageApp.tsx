@@ -1,15 +1,12 @@
 import { Canvas } from '@react-three/fiber'
 import {
   Camera,
-  ExternalLink,
-  Info,
   Landmark,
   Play,
   Sparkles,
   Users,
   Volume2,
   VolumeX,
-  X,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef } from 'react'
 import { synthEngine } from '../audio/synthEngine'
@@ -50,7 +47,6 @@ export function StageApp() {
     muted,
     volume,
     beatStep,
-    infoOpen,
     activeCheer,
     setStarted,
     setSceneTheme,
@@ -62,7 +58,6 @@ export function StageApp() {
     toggleMuted,
     setVolume,
     setBeatStep,
-    setInfoOpen,
     setActiveCheer,
   } = useStageStore()
 
@@ -200,7 +195,7 @@ export function StageApp() {
 
       {!started && (
         <div className="stage-start-overlay">
-          <span className="tv-intro-kicker">CH 2026 · 3D INTERACTIVE STAGE</span>
+          <span className="tv-intro-kicker">ENCORE · 3D INTERACTIVE STAGE</span>
           <h1>{stageContent.stageTitle}</h1>
           <p>{stageContent.stageSubtitle}</p>
           <button
@@ -297,74 +292,8 @@ export function StageApp() {
                 {muted ? '靜音' : '節拍音效'}
               </button>
             )}
-
-            <button
-              id="btn-stage-highlights"
-              type="button"
-              className="stage-pill-btn"
-              onClick={() => setInfoOpen(true)}
-            >
-              <Info size={15} />
-              舞台亮點與資料
-            </button>
           </div>
         </>
-      )}
-
-      {infoOpen && (
-        <div
-          className="stage-drawer-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="舞台亮點與資料"
-          onClick={() => setInfoOpen(false)}
-        >
-          <aside className="stage-drawer" onClick={(e) => e.stopPropagation()}>
-            <header className="tv-panel-header">
-              <h2>舞台亮點與架構資料</h2>
-              <button
-                type="button"
-                className="tv-close-btn"
-                onClick={() => setInfoOpen(false)}
-                aria-label="關閉"
-              >
-                <X size={18} />
-              </button>
-            </header>
-
-            <div className="stage-drawer-list">
-              {stageContent.highlights.map((item) => (
-                <article key={item.id} className="stage-highlight-item">
-                  <div className="stage-highlight-meta">
-                    <span>{item.category}</span>
-                    <span>{item.year}</span>
-                  </div>
-                  <h3>{item.title}</h3>
-                  <p>{item.summary}</p>
-                  {item.sourceUrl && (
-                    <a
-                      href={item.sourceUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 5,
-                        marginTop: 8,
-                        fontSize: 12,
-                      }}
-                    >
-                      <ExternalLink size={12} />
-                      {item.sourceLabel ?? '查看來源'}
-                    </a>
-                  )}
-                </article>
-              ))}
-            </div>
-
-            <div className="stage-disclaimer">{stageContent.disclaimer}</div>
-          </aside>
-        </div>
       )}
     </div>
   )

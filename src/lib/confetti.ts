@@ -9,14 +9,45 @@ interface Particle {
   rotation: number
   vRot: number
   alpha: number
-  shape: 'ribbon' | 'rect' | 'star'
+  shape: 'ribbon' | 'rect' | 'sun'
 }
 
-const CONFETTI_COLORS = ['#0052B4', '#D92B3A', '#F5A623', '#F8F6F0', '#3CE3B4', '#1B76E3']
+// Pure Red / White / Blue palette for ribbons & rectangles
+const CONFETTI_COLORS = ['#D92B3A', '#FFFFFF', '#0052B4', '#1B76E3']
+
+/**
+ * Draws the 12-ray ROC National Flag White Sun (十二道光芒白日) strictly in pure white:
+ * 12 sharp triangular rays ringing a separated solid white center disk.
+ */
+function drawWhiteFlagSun(ctx: CanvasRenderingContext2D, outerR: number): void {
+  const innerRayR = outerR * 0.52
+  const diskR = outerR * 0.41
+  const halfAngle = (Math.PI / 12) * 0.84
+
+  ctx.fillStyle = '#FFFFFF'
+  ctx.shadowColor = 'rgba(0, 32, 96, 0.28)'
+  ctx.shadowBlur = 3
+
+  // 12 outer sharp rays
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI * 2) / 12
+    ctx.beginPath()
+    ctx.moveTo(Math.cos(a) * outerR, Math.sin(a) * outerR)
+    ctx.lineTo(Math.cos(a - halfAngle) * innerRayR, Math.sin(a - halfAngle) * innerRayR)
+    ctx.lineTo(Math.cos(a + halfAngle) * innerRayR, Math.sin(a + halfAngle) * innerRayR)
+    ctx.closePath()
+    ctx.fill()
+  }
+
+  // Separated solid white inner sun disk
+  ctx.beginPath()
+  ctx.arc(0, 0, diskR, 0, Math.PI * 2)
+  ctx.fill()
+}
 
 /**
  * 2D Canvas Encore Confetti controller.
- * Launches ribbons from both bottom corners and responds to horizontal wind gusts.
+ * Launches red/white/blue ribbons & rectangles plus pure-white 12-ray flag suns from both bottom corners.
  */
 export class ConfettiCanvasController {
   private canvas: HTMLCanvasElement
@@ -50,7 +81,7 @@ export class ConfettiCanvasController {
     this.windX = Math.max(-0.45, Math.min(0.45, windX))
   }
 
-  public burst(count = 110): void {
+  public burst(count = 120): void {
     const width = window.innerWidth
     const height = window.innerHeight
 
@@ -62,7 +93,7 @@ export class ConfettiCanvasController {
         ? -Math.PI / 2 + (Math.random() * 0.72 + 0.14)
         : -Math.PI / 2 - (Math.random() * 0.72 + 0.14)
       const speed = 10 + Math.random() * 14
-      const shapes: Particle['shape'][] = ['ribbon', 'rect', 'rect', 'star']
+      const shapes: Particle['shape'][] = ['ribbon', 'rect', 'ribbon', 'rect', 'sun']
       const shape = shapes[i % shapes.length]
 
       this.particles.push({
@@ -72,9 +103,10 @@ export class ConfettiCanvasController {
         vy: Math.sin(angle) * speed - Math.random() * 4,
         width: shape === 'ribbon' ? 6 : 9,
         height: shape === 'ribbon' ? 22 : 12,
-        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+        // Flag sun particles are strictly pure white; ribbons & rects use red/white/blue
+        color: shape === 'sun' ? '#FFFFFF' : CONFETTI_COLORS[i % CONFETTI_COLORS.length],
         rotation: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.24,
+        vRot: (Math.random() - 0.5) * (shape === 'sun' ? 0.14 : 0.24),
         alpha: 1,
         shape,
       })
@@ -106,21 +138,11 @@ export class ConfettiCanvasController {
         this.ctx.translate(p.x, p.y)
         this.ctx.rotate(p.rotation)
         this.ctx.globalAlpha = p.alpha
-        this.ctx.fillStyle = p.color
 
-        if (p.shape === 'star') {
-          this.ctx.beginPath()
-          for (let s = 0; s < 5; s++) {
-            const outerAngle = (s * 4 * Math.PI) / 5
-            const r = 6.5
-            const x = Math.cos(outerAngle) * r
-            const y = Math.sin(outerAngle) * r
-            if (s === 0) this.ctx.moveTo(x, y)
-            else this.ctx.lineTo(x, y)
-          }
-          this.ctx.closePath()
-          this.ctx.fill()
+        if (p.shape === 'sun') {
+          drawWhiteFlagSun(this.ctx, 11)
         } else {
+          this.ctx.fillStyle = p.color
           this.ctx.fillRect(-p.width / 2, -p.height / 2, p.width, p.height)
         }
 

@@ -2,6 +2,8 @@ import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+const BUILD_ID = Date.now().toString(36)
+
 /**
  * Multi-Page Application (MPA) build config.
  * Adding future co-creation pages (/submit/, /admin/, /tower/) only requires
@@ -9,6 +11,9 @@ import { defineConfig } from 'vite'
  */
 export default defineConfig({
   base: process.env.VITE_BASE ?? './',
+  define: {
+    __APP_BUILD_ID__: JSON.stringify(BUILD_ID),
+  },
   plugins: [react()],
   build: {
     rollupOptions: {

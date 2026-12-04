@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { getStaticChannelsSync } from '../services/channelService'
 import type { Channel } from '../types/channel'
 
-export type TvPowerState = 'intro' | 'on' | 'off'
+export type TvPowerState = 'intro' | 'transition-quick' | 'transition-full' | 'on' | 'off'
 
 interface TvStoreState {
   power: TvPowerState

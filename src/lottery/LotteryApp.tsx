@@ -77,15 +77,21 @@ function LotteryBigScreen({ embedded }: { embedded: boolean }) {
   const syncMode = getLotterySyncMode()
   const guestProfile = useMemo(() => getGuestProfile(), [])
 
-  // Build absolute shareable mobile join URL (respects both /encore-chinese-taipei/ and /preview/)
-  const joinUrl = useMemo(() => {
-    const url = new URL(window.location.href)
-    url.search = '?mode=join'
-    url.hash = ''
-    return url.toString()
+  // Build absolute shareable mobile join & admin URLs (immune to missing trailing slashes)
+  const baseHref = useMemo(() => {
+    const base = import.meta.env.BASE_URL || '/'
+    return base.endsWith('/') ? base : `${base}/`
   }, [])
 
-  const adminUrl = useMemo(() => new URL('../admin/', window.location.href).toString(), [])
+  const joinUrl = useMemo(
+    () => new URL(`${baseHref}lottery/?mode=join`, window.location.origin).toString(),
+    [baseHref],
+  )
+
+  const adminUrl = useMemo(
+    () => new URL(`${baseHref}admin/`, window.location.origin).toString(),
+    [baseHref],
+  )
 
   const showToast = useCallback((message: string) => {
     setJoinToast(message)

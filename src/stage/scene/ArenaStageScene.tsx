@@ -41,7 +41,7 @@ function createMainLedTexture(): CanvasTexture {
   ctx.fillStyle = '#3CE3B4'
   ctx.font = '700 34px "JetBrains Mono", monospace'
   ctx.textAlign = 'center'
-  ctx.fillText('CH 2026 · LIVE ARENA STAGE', canvas.width / 2, 126)
+  ctx.fillText('CH 2027 · LIVE ARENA STAGE', canvas.width / 2, 126)
 
   ctx.fillStyle = '#F8F6F0'
   ctx.font = '900 92px "Noto Sans TC", "Space Grotesk", sans-serif'
@@ -143,29 +143,30 @@ export function ArenaStageScene({ cameraPreset, troupeMode, slogans, beatStep }:
       <color attach="background" args={['#071122']} />
       <fog attach="fog" args={['#071122', 18, 46]} />
 
-      <ambientLight intensity={0.7} color="#dbe8ff" />
-      <directionalLight position={[6, 12, 8]} intensity={1.35} color="#fff6e5" castShadow />
-      <pointLight position={[-5, 6, 3]} intensity={18} color="#1B76E3" distance={20} />
-      <pointLight position={[5, 6, 3]} intensity={18} color="#D92B3A" distance={20} />
-      <pointLight position={[0, 4.5, 4]} intensity={14} color="#F5A623" distance={16} />
+      <hemisphereLight args={['#a9c8ff', '#162847', 0.85]} />
+      <ambientLight intensity={0.65} color="#dbe8ff" />
+      <directionalLight position={[6, 12, 8]} intensity={1.55} color="#fff6e5" castShadow />
+      <pointLight position={[-5, 6, 3]} intensity={24} color="#1B76E3" distance={22} />
+      <pointLight position={[5, 6, 3]} intensity={24} color="#D92B3A" distance={22} />
+      <pointLight position={[0, 5.2, 5]} intensity={20} color="#F5A623" distance={18} />
 
       <Stars radius={42} depth={26} count={1400} factor={3.2} saturation={0.2} fade speed={0.8} />
 
       {/* Arena Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <circleGeometry args={[26, 48]} />
-        <meshStandardMaterial color="#0b172c" roughness={0.78} metalness={0.18} />
+        <meshStandardMaterial color="#10203d" roughness={0.75} metalness={0.18} />
       </mesh>
 
       {/* Main Circular Stepped Stage */}
       <group position={[0, 0, 0]}>
         <mesh position={[0, 0.22, 0]} receiveShadow>
           <cylinderGeometry args={[5.4, 5.8, 0.44, 48]} />
-          <meshStandardMaterial color="#16294a" roughness={0.45} metalness={0.3} />
+          <meshStandardMaterial color="#1d3560" roughness={0.45} metalness={0.3} />
         </mesh>
         <mesh position={[0, 0.56, 0]} receiveShadow>
           <cylinderGeometry args={[4.4, 4.65, 0.3, 48]} />
-          <meshStandardMaterial color="#10213d" roughness={0.32} metalness={0.35} />
+          <meshStandardMaterial color="#182f57" roughness={0.32} metalness={0.35} />
         </mesh>
 
         {/* Glowing Stage Rim */}

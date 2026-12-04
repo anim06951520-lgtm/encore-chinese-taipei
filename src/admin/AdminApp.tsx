@@ -122,14 +122,22 @@ export function AdminApp() {
     }
   }, [auth.authenticated, showBanner])
 
-  const joinUrl = useMemo(() => new URL('../lottery/?mode=join', window.location.href).toString(), [])
+  const baseHref = useMemo(() => {
+    const base = import.meta.env.BASE_URL || '/'
+    return base.endsWith('/') ? base : `${base}/`
+  }, [])
+
+  const joinUrl = useMemo(
+    () => new URL(`${baseHref}lottery/?mode=join`, window.location.origin).toString(),
+    [baseHref],
+  )
   const bigScreenUrl = useMemo(
-    () => new URL('../?ch=2030&display=1', window.location.href).toString(),
-    [],
+    () => new URL(`${baseHref}?ch=2030&display=1`, window.location.origin).toString(),
+    [baseHref],
   )
   const standaloneLotteryUrl = useMemo(
-    () => new URL('../lottery/', window.location.href).toString(),
-    [],
+    () => new URL(`${baseHref}lottery/`, window.location.origin).toString(),
+    [baseHref],
   )
 
   const activePoolCount = useMemo(

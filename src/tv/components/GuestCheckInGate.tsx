@@ -141,7 +141,7 @@ export function GuestCheckInGate({
             <ShieldCheck size={14} />
             LOCALSTORAGE 防呆身分 · 全站互動通用
           </span>
-          <a href="./admin/" className="guest-admin-link">
+          <a href={`${import.meta.env.BASE_URL}admin/`} className="guest-admin-link">
             <Sliders size={13} />
             主持人後台
           </a>

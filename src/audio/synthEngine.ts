@@ -84,6 +84,57 @@ class SynthEngine {
     })
   }
 
+  public playCrtSnap(): void {
+    const ctx = this.ensureContext()
+    if (!ctx || !this.masterGain || this.muted) return
+    const now = ctx.currentTime
+    // Crisp high-voltage CRT tube relay pop + brief high-pitched whine
+    const pop = ctx.createOscillator()
+    const popGain = ctx.createGain()
+    pop.type = 'square'
+    pop.frequency.setValueAtTime(140, now)
+    pop.frequency.exponentialRampToValueAtTime(48, now + 0.05)
+    popGain.gain.setValueAtTime(0.24, now)
+    popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06)
+    pop.connect(popGain)
+    popGain.connect(this.masterGain)
+    pop.start(now)
+    pop.stop(now + 0.07)
+
+    const whine = ctx.createOscillator()
+    const whineGain = ctx.createGain()
+    whine.type = 'sine'
+    whine.frequency.setValueAtTime(3400, now + 0.02)
+    whine.frequency.exponentialRampToValueAtTime(5200, now + 0.28)
+    whineGain.gain.setValueAtTime(0.001, now + 0.02)
+    whineGain.gain.linearRampToValueAtTime(0.045, now + 0.08)
+    whineGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34)
+    whine.connect(whineGain)
+    whineGain.connect(this.masterGain)
+    whine.start(now + 0.02)
+    whine.stop(now + 0.36)
+  }
+
+  public playBroadcastPip(stepIndex: number): void {
+    const ctx = this.ensureContext()
+    if (!ctx || !this.masterGain || this.muted) return
+    const now = ctx.currentTime
+    // Rising retro news-broadcast chime tones across the eras
+    const notes = [440, 523.25, 659.25, 880]
+    const freq = notes[stepIndex % notes.length]
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'triangle'
+    osc.frequency.setValueAtTime(freq, now)
+    gain.gain.setValueAtTime(0.001, now)
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.02)
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32)
+    osc.connect(gain)
+    gain.connect(this.masterGain)
+    osc.start(now)
+    osc.stop(now + 0.35)
+  }
+
   public playChannelStatic(durationSec = 0.22): void {
     const ctx = this.ensureContext()
     if (!ctx || !this.masterGain || this.muted) return

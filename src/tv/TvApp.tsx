@@ -11,6 +11,7 @@ import { PowerOffScreen } from './components/PowerOffScreen'
 import { RemoteControl } from './components/RemoteControl'
 import { SignalWantedChannel } from './components/SignalWantedChannel'
 import { TvIntro } from './components/TvIntro'
+import { TvIntroTransition } from './components/TvIntroTransition'
 import { useTvStore } from './store'
 
 export function TvApp() {
@@ -40,6 +41,8 @@ export function TvApp() {
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null)
   const currentChannel = channels[currentIndex] ?? channels[0]
+  const isTransitioning = power === 'transition-quick' || power === 'transition-full'
+  const isLiveMounted = power === 'on' || isTransitioning
 
   const [guestProfile, setGuestProfile] = useState<GuestProfile | null>(() => getGuestProfile())
   const [displayMode, setDisplayMode] = useState<boolean>(() => isDisplayModeActive())
@@ -64,6 +67,8 @@ export function TvApp() {
   useEffect(() => {
     synthEngine.setVolume(volume)
     synthEngine.setMuted(muted)
+    // Mute the preloading stage iframe until the opening transition finishes
+    const effectiveMuted = muted || isTransitioning
     postToStage(iframeRef.current, {
       source: 'encore-tv-host',
       type: 'encore:set-volume',
@@ -72,9 +77,9 @@ export function TvApp() {
     postToStage(iframeRef.current, {
       source: 'encore-tv-host',
       type: 'encore:set-muted',
-      muted,
+      muted: effectiveMuted,
     })
-  }, [volume, muted])
+  }, [volume, muted, isTransitioning])
 
   // Sync URL query param (?ch=2026) so every channel is directly shareable
   useEffect(() => {
@@ -104,18 +109,26 @@ export function TvApp() {
         postToStage(iframeRef.current, {
           source: 'encore-tv-host',
           type: 'encore:set-muted',
-          muted,
+          muted: muted || isTransitioning,
         })
       }
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [volume, muted])
+  }, [volume, muted, isTransitioning])
 
-  const handleTurnOn = useCallback(() => {
-    synthEngine.playTvPowerOn()
-    setPower('on')
+  const handleTurnOnQuick = useCallback(() => {
+    setPower('transition-quick')
   }, [setPower])
+
+  const handleTurnOnFull = useCallback(() => {
+    setPower('transition-full')
+  }, [setPower])
+
+  const handleTransitionComplete = useCallback(() => {
+    setPower('on')
+    setOsdVisible(true)
+  }, [setPower, setOsdVisible])
 
   const handleTune = useCallback(
     (action: () => void) => {
@@ -135,7 +148,7 @@ export function TvApp() {
 
       if (power === 'intro' && (event.key === 'Enter' || event.key === ' ')) {
         event.preventDefault()
-        handleTurnOn()
+        handleTurnOnQuick()
         return
       }
       if (power !== 'on') return
@@ -197,7 +210,7 @@ export function TvApp() {
     wallOpen,
     infoOpen,
     remoteExpanded,
-    handleTurnOn,
+    handleTurnOnQuick,
     handleTune,
     nextChannel,
     prevChannel,
@@ -220,7 +233,7 @@ export function TvApp() {
             setDisplayMode(false)
             setEditProfileOpen(false)
             if (power === 'intro') {
-              handleTurnOn()
+              handleTurnOnQuick()
             }
           }}
           onSkipDisplayMode={() => {
@@ -235,7 +248,8 @@ export function TvApp() {
         <TvIntro
           initialChannel={currentChannel}
           channelCount={channels.length}
-          onTurnOn={handleTurnOn}
+          onTurnOnQuick={handleTurnOnQuick}
+          onTurnOnFull={handleTurnOnFull}
           onOpenWall={() => {
             synthEngine.playClick()
             setPower('on')
@@ -244,76 +258,81 @@ export function TvApp() {
         />
       )}
 
-      {!needsCheckIn && power === 'off' && <PowerOffScreen onRestart={handleTurnOn} />}
+      {!needsCheckIn && power === 'off' && <PowerOffScreen onRestart={handleTurnOnQuick} />}
 
-      {!needsCheckIn && power === 'on' && (
+      {/* Preload live channel behind the zooming transition overlay so there is zero blank flash */}
+      {!needsCheckIn && isLiveMounted && (
         <div className="tv-viewport">
-          <div className="tv-top-bar">
-            <div className="tv-top-left-group">
-              <button
-                type="button"
-                className="tv-brand-chip"
-                onClick={() => {
-                  synthEngine.playClick()
-                  setWallOpen(true)
-                }}
-                title="打開頻道總覽 (G)"
-              >
-                <span className="tv-brand-dot" />
-                ENCORE CHINESE TAIPEI
-              </button>
-
-              {guestProfile ? (
+          {power === 'on' && (
+            <div className="tv-top-bar">
+              <div className="tv-top-left-group">
                 <button
                   type="button"
-                  className="tv-guest-chip"
+                  className="tv-brand-chip"
                   onClick={() => {
                     synthEngine.playClick()
-                    setEditProfileOpen(true)
+                    setWallOpen(true)
                   }}
-                  title="點擊修改活動暱稱與代表色"
+                  title="打開頻道總覽 (G)"
                 >
-                  <span
-                    className="tv-guest-color-dot"
-                    style={{ backgroundColor: guestProfile.color }}
-                  />
-                  {guestProfile.avatar} {guestProfile.nickname}
+                  <span className="tv-brand-dot" />
+                  ENCORE CHINESE TAIPEI
                 </button>
-              ) : (
-                <button
-                  type="button"
+
+                {guestProfile ? (
+                  <button
+                    type="button"
+                    className="tv-guest-chip"
+                    onClick={() => {
+                      synthEngine.playClick()
+                      setEditProfileOpen(true)
+                    }}
+                    title="點擊修改活動暱稱與代表色"
+                  >
+                    <span
+                      className="tv-guest-color-dot"
+                      style={{ backgroundColor: guestProfile.color }}
+                    />
+                    {guestProfile.avatar} {guestProfile.nickname}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="tv-guest-chip"
+                    onClick={() => {
+                      synthEngine.playClick()
+                      setEditProfileOpen(true)
+                    }}
+                    title="目前為大螢幕模式，點擊可登記玩家名牌"
+                  >
+                    📺 大螢幕模式
+                  </button>
+                )}
+
+                <a
+                  href={`${import.meta.env.BASE_URL}admin/`}
+                  target="_blank"
+                  rel="noreferrer"
                   className="tv-guest-chip"
-                  onClick={() => {
-                    synthEngine.playClick()
-                    setEditProfileOpen(true)
-                  }}
-                  title="目前為大螢幕模式，點擊可登記玩家名牌"
+                  title="開啟主持人導播後台"
                 >
-                  📺 大螢幕模式
-                </button>
-              )}
+                  🎛️ 後台
+                </a>
+              </div>
 
-              <a
-                href="./admin/"
-                target="_blank"
-                rel="noreferrer"
-                className="tv-guest-chip"
-                title="開啟主持人導播後台"
-              >
-                🎛️ 後台
-              </a>
-            </div>
-
-            <div className={`tv-osd ${osdVisible ? '' : 'is-faded'}`}>
-              <div className="tv-osd-number">CH {currentChannel.number}</div>
-              <div className="tv-osd-title">{currentChannel.title}</div>
-              <div className="tv-osd-volume">
-                {muted ? 'MUTED' : `VOL ${Math.round(volume * 100)}%`}
+              <div className={`tv-osd ${osdVisible ? '' : 'is-faded'}`}>
+                <div className="tv-osd-number">CH {currentChannel.number}</div>
+                <div className="tv-osd-title">{currentChannel.title}</div>
+                <div className="tv-osd-volume">
+                  {muted ? 'MUTED' : `VOL ${Math.round(volume * 100)}%`}
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
-          {staticBurstKey > 0 && <div key={staticBurstKey} className="tv-static-overlay" aria-hidden="true" />}
+          {power === 'on' && staticBurstKey > 0 && (
+            <div key={staticBurstKey} className="tv-static-overlay" aria-hidden="true" />
+          )}
 
           {currentChannel.kind === 'signal-wanted' ? (
             <SignalWantedChannel />
@@ -329,71 +348,67 @@ export function TvApp() {
             />
           )}
 
-          <RemoteControl
-            channel={currentChannel}
-            expanded={remoteExpanded}
-            muted={muted}
-            volume={volume}
-            onToggleExpand={() => {
-              synthEngine.playClick()
-              setRemoteExpanded(!remoteExpanded)
-            }}
-            onPrevChannel={() => handleTune(prevChannel)}
-            onNextChannel={() => handleTune(nextChannel)}
-            onVolumeUp={() => {
-              synthEngine.playClick()
-              adjustVolume(0.1)
-            }}
-            onVolumeDown={() => {
-              synthEngine.playClick()
-              adjustVolume(-0.1)
-            }}
-            onToggleMute={() => {
-              synthEngine.playClick()
-              toggleMuted()
-            }}
-            onOpenWall={() => {
-              synthEngine.playClick()
-              setWallOpen(true)
-            }}
-            onOpenInfo={() => {
-              synthEngine.playClick()
-              setInfoOpen(true)
-            }}
-            onPowerOff={() => {
-              synthEngine.playClick()
-              setPower('off')
-            }}
-            onStageScene={() => {
-              synthEngine.playClick()
-              postToStage(iframeRef.current, {
-                source: 'encore-tv-host',
-                type: 'encore:cycle-scene',
-              })
-            }}
-            onStageCamera={() => {
-              synthEngine.playClick()
-              postToStage(iframeRef.current, {
-                source: 'encore-tv-host',
-                type: 'encore:cycle-camera',
-              })
-            }}
-            onStageTroupe={() => {
-              synthEngine.playClick()
-              postToStage(iframeRef.current, {
-                source: 'encore-tv-host',
-                type: 'encore:cycle-troupe',
-              })
-            }}
-            onStageConfetti={() => {
-              synthEngine.playConfettiPop()
-              postToStage(iframeRef.current, {
-                source: 'encore-tv-host',
-                type: 'encore:trigger-confetti',
-              })
-            }}
-          />
+          {power === 'on' && (
+            <RemoteControl
+              channel={currentChannel}
+              expanded={remoteExpanded}
+              muted={muted}
+              volume={volume}
+              onToggleExpand={() => {
+                synthEngine.playClick()
+                setRemoteExpanded(!remoteExpanded)
+              }}
+              onPrevChannel={() => handleTune(prevChannel)}
+              onNextChannel={() => handleTune(nextChannel)}
+              onVolumeUp={() => {
+                synthEngine.playClick()
+                adjustVolume(0.1)
+              }}
+              onVolumeDown={() => {
+                synthEngine.playClick()
+                adjustVolume(-0.1)
+              }}
+              onToggleMute={() => {
+                synthEngine.playClick()
+                toggleMuted()
+              }}
+              onOpenWall={() => {
+                synthEngine.playClick()
+                setWallOpen(true)
+              }}
+              onOpenInfo={() => {
+                synthEngine.playClick()
+                setInfoOpen(true)
+              }}
+              onPowerOff={() => {
+                synthEngine.playClick()
+                setPower('off')
+              }}
+              onStageCamera={() => {
+                synthEngine.playClick()
+                postToStage(iframeRef.current, {
+                  source: 'encore-tv-host',
+                  type: 'encore:cycle-camera',
+                })
+              }}
+              onStageConfetti={() => {
+                synthEngine.playConfettiPop()
+                postToStage(iframeRef.current, {
+                  source: 'encore-tv-host',
+                  type: 'encore:trigger-confetti',
+                })
+              }}
+            />
+          )}
         </div>
+      )}
+
+      {isTransitioning && (
+        <TvIntroTransition
+          mode={power === 'transition-full' ? 'full' : 'quick'}
+          targetChannel={currentChannel}
+          onComplete={handleTransitionComplete}
+        />
       )}
 
       {wallOpen && (

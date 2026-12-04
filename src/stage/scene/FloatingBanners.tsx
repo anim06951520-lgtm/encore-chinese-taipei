@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { CanvasTexture, DoubleSide, type Group, SRGBColorSpace } from 'three'
+import { CanvasTexture, type Group, SRGBColorSpace } from 'three'
 
 interface FloatingBannersProps {
   slogans: string[]
@@ -53,35 +53,48 @@ export function FloatingBanners({ slogans }: FloatingBannersProps) {
 
   useFrame(({ clock }) => {
     if (!orbitRef.current) return
-    orbitRef.current.rotation.y = clock.getElapsedTime() * 0.16
+    orbitRef.current.rotation.y = clock.getElapsedTime() * 0.14
   })
 
-  const radius = 9.2
+  const radius = 11.4
 
   return (
-    <group ref={orbitRef} position={[0, 5.4, -0.5]}>
+    <group ref={orbitRef} position={[0, 8.2, -0.5]}>
       {textures.map((texture, idx) => {
         const angle = (idx / textures.length) * Math.PI * 2
         const x = Math.sin(angle) * radius
         const z = Math.cos(angle) * radius
-        const yOffset = Math.sin(idx * 1.7) * 0.65
+        const yOffset = Math.sin(idx * 1.7) * 0.45
 
         return (
-          <mesh
+          <group
             key={`${slogans[idx]}-${idx}`}
             position={[x, yOffset, z]}
-            rotation={[0, angle + Math.PI, 0]}
+            rotation={[0, angle, 0]}
           >
-            <planeGeometry args={[4.6, 1.15]} />
-            <meshStandardMaterial
-              map={texture}
-              emissive="#ffffff"
-              emissiveMap={texture}
-              emissiveIntensity={0.45}
-              side={DoubleSide}
-              roughness={0.4}
-            />
-          </mesh>
+            {/* Outward-facing banner (reads left-to-right cleanly from outside/audience view) */}
+            <mesh position={[0, 0, 0.02]}>
+              <planeGeometry args={[4.2, 1.05]} />
+              <meshStandardMaterial
+                map={texture}
+                emissive="#ffffff"
+                emissiveMap={texture}
+                emissiveIntensity={0.48}
+                roughness={0.38}
+              />
+            </mesh>
+            {/* Inward-facing banner (also reads left-to-right cleanly, never mirrored!) */}
+            <mesh position={[0, 0, -0.02]} rotation={[0, Math.PI, 0]}>
+              <planeGeometry args={[4.2, 1.05]} />
+              <meshStandardMaterial
+                map={texture}
+                emissive="#ffffff"
+                emissiveMap={texture}
+                emissiveIntensity={0.48}
+                roughness={0.38}
+              />
+            </mesh>
+          </group>
         )
       })}
     </group>
