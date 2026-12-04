@@ -50,16 +50,17 @@ export function RemoteControl({
 }: RemoteControlProps) {
   if (!expanded) {
     return (
-      <div className="remote-dock">
+      <div className="remote-dock is-collapsed">
         <button
           id="btn-remote-expand"
           type="button"
           className="remote-launcher"
           onClick={onToggleExpand}
-          aria-label="展開電視遙控器"
+          aria-label={`展開電視遙控器（第 ${channel.number} 台）`}
         >
           <Tv size={16} />
-          遙控器 · CH {channel.number}
+          <span>遙控器</span>
+          <span className="remote-launcher-ch">· CH {channel.number}</span>
         </button>
       </div>
     )

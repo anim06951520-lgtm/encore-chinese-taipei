@@ -859,12 +859,22 @@
   }
 
   .remote-dock {
-    right: 12px;
-    bottom: 12px;
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .remote-launcher {
+    padding: 9px 12px;
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .remote-launcher-ch {
+    display: none;
   }
 
   .remote-body {
-    width: 204px;
+    width: 196px;
   }
 }
 

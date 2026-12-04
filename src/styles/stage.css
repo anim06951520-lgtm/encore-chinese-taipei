@@ -206,3 +206,31 @@
   color: var(--text-muted);
   border-top: 1px solid var(--border-subtle);
 }
+
+@media (max-width: 640px) {
+  .stage-controls-bar {
+    left: max(10px, env(safe-area-inset-left));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    gap: 6px;
+    max-width: calc(100vw - 20px);
+  }
+
+  .stage-root.is-embedded .stage-controls-bar {
+    max-width: calc(100vw - 114px);
+  }
+
+  .stage-pill-btn {
+    padding: 7px 10px;
+    gap: 5px;
+    font-size: 12px;
+  }
+
+  .stage-cheer-toast {
+    bottom: 98px;
+    max-width: calc(100vw - 24px);
+    padding: 7px 14px;
+    font-size: 12px;
+    white-space: normal;
+    text-align: center;
+  }
+}

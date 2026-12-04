@@ -221,7 +221,7 @@ export function StageApp() {
 
   return (
     <div
-      className="stage-root"
+      className={`stage-root ${embedded ? 'is-embedded' : ''}`}
       style={{ backgroundColor: sceneTheme === 'rostrum' ? '#BEE0FA' : '#071122' }}
     >
       <div className="stage-canvas-wrap">
