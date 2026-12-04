@@ -175,7 +175,7 @@ function StylizedPerformer({
         ) : (
           <mesh position={[0, -0.52, 0.1]} rotation={[0.4, 0, 0]}>
             <cylinderGeometry args={[0.035, 0.035, 0.42, 10]} />
-            <meshStandardMaterial color="#3CE3B4" emissive="#3CE3B4" emissiveIntensity={1.5} />
+            <meshStandardMaterial color="#1B76E3" emissive="#1B76E3" emissiveIntensity={1.5} />
           </mesh>
         )}
       </group>
@@ -201,8 +201,8 @@ function StylizedPerformer({
           <mesh position={[0, -0.52, 0.1]} rotation={[0.4, 0, 0]}>
             <cylinderGeometry args={[0.035, 0.035, 0.42, 10]} />
             <meshStandardMaterial
-              color={config.kind === 'lead' ? '#F5A623' : '#D92B3A'}
-              emissive={config.kind === 'lead' ? '#F5A623' : '#D92B3A'}
+              color={config.kind === 'lead' ? '#FFFFFF' : '#D92B3A'}
+              emissive={config.kind === 'lead' ? '#FFFFFF' : '#D92B3A'}
               emissiveIntensity={1.5}
             />
           </mesh>

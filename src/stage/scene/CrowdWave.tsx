@@ -5,7 +5,7 @@ import type { SceneTheme } from '../../protocol/remoteProtocol'
 import { createRocFlagTexture } from './rostrumTextures'
 
 const CROWD_COUNT = 260
-const STICK_PALETTE = ['#1B76E3', '#D92B3A', '#F5A623', '#3CE3B4', '#F8F6F0']
+const STICK_PALETTE = ['#D92B3A', '#FFFFFF', '#0052B4', '#1B76E3']
 const DAYTIME_SHIRT_PALETTE = ['#2A4B7C', '#B83232', '#3F6E58', '#C88D32', '#4D5C75', '#E8E3D8']
 
 interface SpectatorSeed {

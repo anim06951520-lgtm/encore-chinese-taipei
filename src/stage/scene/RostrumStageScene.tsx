@@ -280,13 +280,14 @@ export function RostrumStageScene({ cameraPreset, troupeMode }: RostrumStageScen
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
+        shadow-bias={-0.0006}
       />
       <directionalLight position={[-10, 9, 6]} intensity={0.48} color="#DCEEFF" />
 
       <DriftingClouds />
 
       {/* Bright Sunlit Assembly Plaza Floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.005, 0]} receiveShadow>
         <circleGeometry args={[40, 48]} />
         <meshStandardMaterial map={plazaTexture} roughness={0.9} />
       </mesh>
@@ -337,16 +338,17 @@ export function RostrumStageScene({ cameraPreset, troupeMode }: RostrumStageScen
 
       {/* ==================== CLASSIC PRE-1987 ROSTRUM STRUCTURE ==================== */}
       <group position={[0, 0, -0.4]}>
-        {/* Main Elevated Washed-Concrete Platform (width 13.2 => edges at x = ±6.6, top at y = 0.72) */}
-        <mesh position={[0, 0.36, 0]} receiveShadow castShadow>
-          <boxGeometry args={[13.2, 0.72, 6.8]} />
+        {/* Lower Washed-Concrete Base (y = 0.00 -> 0.62, strictly below the top cream deck so zero Z-fighting) */}
+        <mesh position={[0, 0.31, 0]} receiveShadow castShadow>
+          <boxGeometry args={[13.2, 0.62, 6.8]} />
           <meshStandardMaterial color="#CFC9BC" roughness={0.86} />
         </mesh>
-        <mesh position={[0, 0.67, 0]} receiveShadow>
+        {/* Upper Cream Concrete Stage Deck (y = 0.62 -> 0.72, width 13.4 => edges at x = ±6.7) */}
+        <mesh position={[0, 0.67, 0]} receiveShadow castShadow>
           <boxGeometry args={[13.4, 0.1, 6.96]} />
           <meshStandardMaterial color="#F2EEE6" roughness={0.78} />
         </mesh>
-        <mesh position={[0, 0.42, 3.41]}>
+        <mesh position={[0, 0.38, 3.42]}>
           <boxGeometry args={[12.8, 0.14, 0.04]} />
           <meshStandardMaterial color="#8E1C22" roughness={0.7} />
         </mesh>
@@ -356,13 +358,12 @@ export function RostrumStageScene({ cameraPreset, troupeMode }: RostrumStageScen
           <PottedPlant key={xPos} position={[xPos, 0, 3.72]} />
         ))}
 
-        {/* Symmetrical Left & Right Concrete Staircases: highest step flush at y = 0.72 next to stage, descending outward */}
+        {/* Symmetrical Left & Right Concrete Staircases: flush at x = ±6.70 with y = 0.72 deck, descending outward */}
         {[-1, 1].map((side) => (
           <group key={side} position={[0, 0, 0.4]}>
             {[0, 1, 2, 3].map((step) => {
-              // step 3 is innermost (top = 0.72 flush with stage at x = ±6.6), step 0 is outermost (top = 0.18)
               const stepHeight = (step + 1) * 0.18
-              const centerX = side * (6.6 + (3 - step) * 0.38 + 0.19)
+              const centerX = side * (6.7 + (3 - step) * 0.38 + 0.19)
               return (
                 <mesh
                   key={step}
@@ -379,19 +380,16 @@ export function RostrumStageScene({ cameraPreset, troupeMode }: RostrumStageScen
             {/* Matching Dark-Green Painted Metal Handrails (front & back of stairs) */}
             {[-1.04, 1.04].map((zOffset) => (
               <group key={zOffset} position={[0, 0, zOffset]}>
-                {/* Inner post (top of stairs, y = 0.72 -> 1.48) */}
-                <mesh position={[side * 6.72, 1.1, 0]}>
+                <mesh position={[side * 6.82, 1.1, 0]}>
                   <cylinderGeometry args={[0.028, 0.028, 0.76, 8]} />
                   <meshStandardMaterial color="#27543E" roughness={0.5} />
                 </mesh>
-                {/* Outer post (bottom of stairs, y = 0.18 -> 0.94) */}
-                <mesh position={[side * 8.02, 0.56, 0]}>
+                <mesh position={[side * 8.12, 0.56, 0]}>
                   <cylinderGeometry args={[0.028, 0.028, 0.76, 8]} />
                   <meshStandardMaterial color="#27543E" roughness={0.5} />
                 </mesh>
-                {/* Sloped top rail descending outward away from stage */}
                 <mesh
-                  position={[side * 7.37, 1.21, 0]}
+                  position={[side * 7.47, 1.21, 0]}
                   rotation={[0, 0, side * -Math.atan2(0.54, 1.3)]}
                 >
                   <boxGeometry args={[1.44, 0.055, 0.055]} />
