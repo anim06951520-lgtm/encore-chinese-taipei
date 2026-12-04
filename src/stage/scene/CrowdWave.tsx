@@ -101,9 +101,11 @@ export function CrowdWave({
           x,
           z,
           y,
-          u0: col * uStep,
-          // flipY CanvasTexture: v=1 is TOP (blue canton), v=0 is BOTTOM (red field)
-          v0: 1 - (row + 1) * vStep,
+          // Viewed from the stage looking out (+Z):
+          // +X (col = COLS - 1) is LEFT (u = 0), -X (col = 0) is RIGHT (u = 1)
+          u0: (COLS - 1 - col) * uStep,
+          // Back/highest row (row = ROWS - 1) is TOP (v -> 1, blue canton), front/lowest row is BOTTOM (v -> 0)
+          v0: row * vStep,
           uSize: uStep,
           vSize: vStep,
           phase: angle * 2.4 + row * 0.45,
@@ -250,8 +252,8 @@ export function CrowdWave({
           const rowWidthScale = 0.72 + s.row * 0.082
           const cardLiftY = groundY + 1.15 + localLift * 0.58 + Math.sin(t * 0.9 + s.phase) * 0.045
           dummy.position.set(s.x, cardLiftY, s.z)
-          // Tilt cards upward & toward camera (+Z) so the giant flag mosaic reads clearly from Wide & Aerial views
-          dummy.rotation.set(-1.12 + s.tiltJitter, 0, s.tiltJitter * 0.6)
+          // Face cards toward the stage (-Z) and tilted slightly upward so the giant flag reads right-side up from the stage
+          dummy.rotation.set(0.62 + s.tiltJitter, Math.PI, s.tiltJitter * 0.6)
           dummy.scale.set(rowWidthScale * localLift, 1.08 * localLift, 1)
           dummy.updateMatrix()
           cards.setMatrixAt(i, dummy.matrix)

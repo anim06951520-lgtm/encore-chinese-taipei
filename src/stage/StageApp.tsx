@@ -1,7 +1,6 @@
 import { Canvas } from '@react-three/fiber'
 import {
   Camera,
-  Flag,
   Landmark,
   Play,
   Sparkles,
@@ -54,7 +53,6 @@ export function StageApp() {
     beatStep,
     activeCheer,
     flagStuntActive,
-    flagStuntRemainingSec,
     setStarted,
     setSceneTheme,
     cycleSceneTheme,
@@ -92,16 +90,6 @@ export function StageApp() {
     const nextCheer = cheers[Math.floor(Math.random() * cheers.length)]
     showCheerToast(nextCheer, 2600)
   }, [showCheerToast])
-
-  const triggerManualFlagStunt = useCallback(() => {
-    synthEngine.playTvPowerOn()
-    stuntSecondsRef.current = {
-      elapsedIdle: 0,
-      remainingActive: FLAG_STUNT_DURATION_SEC,
-    }
-    setFlagStuntState(true, FLAG_STUNT_DURATION_SEC)
-    showCheerToast('全場舉牌應援！拼出青天白日滿地紅大國旗！（維持 30 秒）', 4000)
-  }, [setFlagStuntState, showCheerToast])
 
   // Automatic 2-minute interval stadium flag card stunt (holds for 30s) in Arena mode
   useEffect(() => {
@@ -321,19 +309,6 @@ export function StageApp() {
               <Sparkles size={15} />
               安可彩帶
             </button>
-
-            {sceneTheme === 'arena' && (
-              <button
-                id="btn-stage-flag-stunt"
-                type="button"
-                className={`stage-pill-btn ${flagStuntActive ? 'is-accent' : ''}`}
-                onClick={triggerManualFlagStunt}
-                title="每 2 分鐘自動舉牌拼國旗並維持 30 秒，也可點此立即預覽"
-              >
-                <Flag size={15} />
-                {flagStuntActive ? `舉牌拼國旗 (${flagStuntRemainingSec}s)` : '舉牌拼國旗'}
-              </button>
-            )}
 
             <button
               id="btn-stage-troupe-toggle"
