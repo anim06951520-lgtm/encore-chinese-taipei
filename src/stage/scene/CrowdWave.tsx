@@ -191,7 +191,9 @@ export function CrowdWave({
     stuntProgressRef.current += (targetStunt - stuntProgressRef.current) * stepSpeed
     const globalLift = stuntProgressRef.current
 
-    cardMaterial.uniforms.uOpacity.value = Math.min(1, globalLift * 1.45)
+    if (cards && cards.material instanceof ShaderMaterial) {
+      cards.material.uniforms.uOpacity.value = Math.min(1, globalLift * 1.45)
+    }
 
     for (let i = 0; i < seeds.length; i++) {
       const s = seeds[i]

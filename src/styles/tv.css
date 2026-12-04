@@ -210,26 +210,37 @@
   background: #060d1c;
 }
 
-.tv-static-overlay {
+.static-noise-layer {
   position: absolute;
   inset: 0;
-  z-index: 25;
+  z-index: 26;
   pointer-events: none;
-  background:
-    repeating-radial-gradient(circle at 17% 32%, rgba(255, 255, 255, 0.25) 0, rgba(0, 0, 0, 0.85) 3px),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.12) 0 2px, rgba(0, 0, 0, 0.75) 2px 4px);
-  animation: static-flash 0.24s steps(4) forwards;
+  overflow: hidden;
+  background: #141414;
 }
 
-@keyframes static-flash {
+.static-noise-layer.is-burst {
+  animation: static-snow-burst var(--static-duration, 460ms) linear forwards;
+}
+
+.static-noise-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+@keyframes static-snow-burst {
   0% {
-    opacity: 0.92;
+    opacity: 0.98;
   }
-  70% {
-    opacity: 0.55;
+  65% {
+    opacity: 0.94;
   }
   100% {
     opacity: 0;
+    visibility: hidden;
   }
 }
 

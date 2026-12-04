@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { synthEngine } from '../../audio/synthEngine'
 import rawMontage from '../../data/introMontage.json'
 import type { Channel } from '../../types/channel'
+import { StaticNoiseCanvas } from './StaticNoiseCanvas'
 
 export interface MontageSlide {
   id: string
@@ -158,7 +159,7 @@ export function TvIntroTransition({ mode, targetChannel, onComplete }: TvIntroTr
               <div className={`crt-ignite-beam ${beamIgnited ? 'is-expanded' : ''}`} aria-hidden="true" />
 
               {staticFlashKey > 0 && (
-                <div key={staticFlashKey} className="evolving-tv-static" aria-hidden="true" />
+                <StaticNoiseCanvas key={staticFlashKey} burstDurationMs={340} />
               )}
 
               {mode === 'quick' ? (

@@ -7,6 +7,7 @@ import { ChannelWall } from './components/ChannelWall'
 import { PowerOffScreen } from './components/PowerOffScreen'
 import { RemoteControl } from './components/RemoteControl'
 import { SignalWantedChannel } from './components/SignalWantedChannel'
+import { StaticNoiseCanvas } from './components/StaticNoiseCanvas'
 import { TvIntro } from './components/TvIntro'
 import { TvIntroTransition } from './components/TvIntroTransition'
 import { useTvStore } from './store'
@@ -258,7 +259,7 @@ export function TvApp() {
           )}
 
           {power === 'on' && staticBurstKey > 0 && (
-            <div key={staticBurstKey} className="tv-static-overlay" aria-hidden="true" />
+            <StaticNoiseCanvas key={staticBurstKey} burstDurationMs={460} />
           )}
 
           {currentChannel.kind === 'signal-wanted' ? (

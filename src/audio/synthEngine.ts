@@ -135,34 +135,49 @@ class SynthEngine {
     osc.stop(now + 0.35)
   }
 
-  public playChannelStatic(durationSec = 0.22): void {
+  public playChannelStatic(durationSec = 0.44): void {
     const ctx = this.ensureContext()
     if (!ctx || !this.masterGain || this.muted) return
     const bufferSize = Math.floor(ctx.sampleRate * durationSec)
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate)
     const channelData = buffer.getChannelData(0)
     for (let i = 0; i < bufferSize; i++) {
-      channelData[i] = (Math.random() * 2 - 1) * 0.35
+      // Slightly gritty analog white noise with occasional impulse crackle
+      const crackle = Math.random() > 0.992 ? 1.8 : 1
+      channelData[i] = Math.max(-1, Math.min(1, (Math.random() * 2 - 1) * 0.42 * crackle))
     }
 
     const noise = ctx.createBufferSource()
     noise.buffer = buffer
 
-    const filter = ctx.createBiquadFilter()
-    filter.type = 'bandpass'
-    filter.frequency.value = 1800
-    filter.Q.value = 0.8
+    const bandpass = ctx.createBiquadFilter()
+    bandpass.type = 'bandpass'
+    bandpass.frequency.value = 2100
+    bandpass.Q.value = 0.55
 
-    const gain = ctx.createGain()
     const now = ctx.currentTime
-    gain.gain.setValueAtTime(0.24, now)
+    const gain = ctx.createGain()
+    gain.gain.setValueAtTime(0.3, now)
+    gain.gain.setValueAtTime(0.28, now + durationSec * 0.58)
     gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec)
 
-    noise.connect(filter)
-    filter.connect(gain)
+    noise.connect(bandpass)
+    bandpass.connect(gain)
     gain.connect(this.masterGain)
     noise.start(now)
     noise.stop(now + durationSec)
+
+    // Subtle 60Hz analog TV mains hum underneath the snow
+    const hum = ctx.createOscillator()
+    const humGain = ctx.createGain()
+    hum.type = 'sawtooth'
+    hum.frequency.value = 60
+    humGain.gain.setValueAtTime(0.035, now)
+    humGain.gain.exponentialRampToValueAtTime(0.001, now + durationSec * 0.9)
+    hum.connect(humGain)
+    humGain.connect(this.masterGain)
+    hum.start(now)
+    hum.stop(now + durationSec)
   }
 
   public playConfettiPop(): void {
