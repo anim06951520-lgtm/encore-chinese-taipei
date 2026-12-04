@@ -1,0 +1,46 @@
+[
+  {
+    "id": "era-1974",
+    "year": "1974",
+    "tag": "BROADCAST ARCHIVE · CH 01",
+    "title": "起飛的年代",
+    "subtitle": "陽光下的司令台、升旗典禮與全場齊揮國旗的集體記憶",
+    "tvEra": "wood",
+    "screenBg": "#2A2117",
+    "accent": "#E6B450",
+    "filter": "sepia"
+  },
+  {
+    "id": "era-1987",
+    "year": "1987",
+    "tag": "SPECIAL REPORT · CH 08",
+    "title": "迎向自由與世界",
+    "subtitle": "從竹科晶圓到街頭巷尾，每個人都準備好站上自己的舞台",
+    "tvEra": "crt",
+    "screenBg": "#16263A",
+    "accent": "#4ADBC8",
+    "filter": "vhs"
+  },
+  {
+    "id": "era-2010",
+    "year": "2010s",
+    "tag": "LIVE STADIUM · CH 24",
+    "title": "全場吶喊與燈海",
+    "subtitle": "棒球場的應援口號、夜空下的合唱，把整座城市變成派對現場",
+    "tvEra": "crt",
+    "screenBg": "#1B1F3B",
+    "accent": "#F5A623",
+    "filter": "vhs"
+  },
+  {
+    "id": "era-2026",
+    "year": "2026",
+    "tag": "ON AIR · CH 2026",
+    "title": "中華台北安可大舞台",
+    "subtitle": "第五屆華仁尾牙 × 3D 互動大舞台，現在開播！",
+    "tvEra": "lcd",
+    "screenBg": "#092552",
+    "accent": "#3CE3B4",
+    "filter": "hd"
+  }
+]
