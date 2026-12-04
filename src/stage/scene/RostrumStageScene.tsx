@@ -293,8 +293,8 @@ export function RostrumStageScene({ cameraPreset, troupeMode }: RostrumStageScen
 
   const plantPositions = [-5.2, -3.5, -1.8, 1.8, 3.5, 5.2]
 
-  // Equal outer frame width for Portrait & Will Plaque (1.58) centered inside the 6.6 x 4.4 ROC flag
-  const CENTER_FRAME_WIDTH = 1.58
+  // Equal outer frame width (+20%: 1.58 -> 1.90) for Portrait & Will Plaque
+  const CENTER_FRAME_WIDTH = 1.9
 
   return (
     <>
@@ -527,46 +527,46 @@ export function RostrumStageScene({ cameraPreset, troupeMode }: RostrumStageScen
             </mesh>
           ))}
 
-          {/* LAYER 1: Official 3:2 Giant ROC National Flag (6.6 x 4.4) Centered in Front of Curtain */}
-          <group position={[0, 4.35, 0.26]}>
-            <mesh position={[0, 2.24, 0]} rotation={[0, 0, Math.PI / 2]}>
-              <cylinderGeometry args={[0.032, 0.032, 6.85, 10]} />
+          {/* LAYER 1: Official 3:2 ROC National Flag scaled to 80% (5.28 x 3.52) and shifted higher */}
+          <group position={[0, 4.95, 0.26]}>
+            <mesh position={[0, 1.8, 0]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.03, 0.03, 5.52, 10]} />
               <meshStandardMaterial color="#D9A441" metalness={0.6} roughness={0.35} />
             </mesh>
             <mesh position={[0, 0, 0.02]} receiveShadow>
-              <planeGeometry args={[6.6, 4.4]} />
+              <planeGeometry args={[5.28, 3.52]} />
               <meshStandardMaterial map={flagTexture} roughness={0.64} />
             </mesh>
           </group>
 
-          {/* LAYER 2: Framed Sun Yat-sen Portrait (width = 1.58, height = 1.98) */}
-          <group position={[0, 5.1, 0.42]}>
+          {/* LAYER 2: Framed Sun Yat-sen Portrait (+20%: 1.90 x 2.38, shifted down to y = 4.65) */}
+          <group position={[0, 4.65, 0.42]}>
             <mesh castShadow>
-              <boxGeometry args={[CENTER_FRAME_WIDTH, 1.98, 0.1]} />
+              <boxGeometry args={[CENTER_FRAME_WIDTH, 2.38, 0.1]} />
               <meshStandardMaterial color="#3B2112" roughness={0.62} />
             </mesh>
             <mesh position={[0, 0, 0.045]}>
-              <boxGeometry args={[CENTER_FRAME_WIDTH - 0.14, 1.84, 0.04]} />
+              <boxGeometry args={[CENTER_FRAME_WIDTH - 0.16, 2.22, 0.04]} />
               <meshStandardMaterial color="#D6A442" metalness={0.55} roughness={0.36} />
             </mesh>
             <mesh position={[0, 0, 0.072]}>
-              <planeGeometry args={[CENTER_FRAME_WIDTH - 0.26, 1.7]} />
+              <planeGeometry args={[CENTER_FRAME_WIDTH - 0.28, 2.06]} />
               <meshStandardMaterial map={portraitTexture} roughness={0.5} />
             </mesh>
           </group>
 
-          {/* LAYER 3: Symbolic Sun Yat-sen's Will Plaque (EXACT SAME WIDTH = 1.58, height = 1.12) Directly Below Portrait */}
-          <group position={[0, 3.45, 0.42]}>
+          {/* LAYER 3: Symbolic Sun Yat-sen's Will Plaque (+20%: 1.90 x 1.34, shifted down to y = 2.69) */}
+          <group position={[0, 2.69, 0.42]}>
             <mesh castShadow>
-              <boxGeometry args={[CENTER_FRAME_WIDTH, 1.12, 0.1]} />
+              <boxGeometry args={[CENTER_FRAME_WIDTH, 1.34, 0.1]} />
               <meshStandardMaterial color="#3B2112" roughness={0.62} />
             </mesh>
             <mesh position={[0, 0, 0.045]}>
-              <boxGeometry args={[CENTER_FRAME_WIDTH - 0.14, 0.98, 0.04]} />
+              <boxGeometry args={[CENTER_FRAME_WIDTH - 0.16, 1.18, 0.04]} />
               <meshStandardMaterial color="#D6A442" metalness={0.55} roughness={0.36} />
             </mesh>
             <mesh position={[0, 0, 0.072]}>
-              <planeGeometry args={[CENTER_FRAME_WIDTH - 0.24, 0.88]} />
+              <planeGeometry args={[CENTER_FRAME_WIDTH - 0.28, 1.06]} />
               <meshStandardMaterial map={willPlaqueTexture} roughness={0.6} />
             </mesh>
           </group>
