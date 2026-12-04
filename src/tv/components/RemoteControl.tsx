@@ -5,11 +5,9 @@ import {
   ChevronRight,
   Grid,
   Info,
-  Landmark,
   Power,
   Sparkles,
   Tv,
-  Users,
   Volume2,
   VolumeX,
 } from 'lucide-react'
@@ -29,9 +27,7 @@ interface RemoteControlProps {
   onOpenWall: () => void
   onOpenInfo: () => void
   onPowerOff: () => void
-  onStageScene: () => void
   onStageCamera: () => void
-  onStageTroupe: () => void
   onStageConfetti: () => void
 }
 
@@ -49,9 +45,7 @@ export function RemoteControl({
   onOpenWall,
   onOpenInfo,
   onPowerOff,
-  onStageScene,
   onStageCamera,
-  onStageTroupe,
   onStageConfetti,
 }: RemoteControlProps) {
   if (!expanded) {
@@ -173,15 +167,6 @@ export function RemoteControl({
             <div className="remote-section-label">Stage Link · 舞台遙控</div>
             <div className="remote-stage-row">
               <button
-                id="btn-stage-scene"
-                type="button"
-                className="remote-stage-btn"
-                onClick={onStageScene}
-              >
-                <Landmark size={14} />
-                場景
-              </button>
-              <button
                 id="btn-stage-camera"
                 type="button"
                 className="remote-stage-btn"
@@ -189,15 +174,6 @@ export function RemoteControl({
               >
                 <Camera size={14} />
                 鏡頭
-              </button>
-              <button
-                id="btn-stage-troupe"
-                type="button"
-                className="remote-stage-btn"
-                onClick={onStageTroupe}
-              >
-                <Users size={14} />
-                上台
               </button>
               <button
                 id="btn-stage-confetti"

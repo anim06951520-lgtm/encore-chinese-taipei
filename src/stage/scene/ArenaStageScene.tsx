@@ -41,7 +41,7 @@ function createMainLedTexture(): CanvasTexture {
   ctx.fillStyle = '#3CE3B4'
   ctx.font = '700 34px "JetBrains Mono", monospace'
   ctx.textAlign = 'center'
-  ctx.fillText('CH 2026 · LIVE ARENA STAGE', canvas.width / 2, 126)
+  ctx.fillText('CH 2028 · LIVE ARENA STAGE', canvas.width / 2, 126)
 
   ctx.fillStyle = '#F8F6F0'
   ctx.font = '900 92px "Noto Sans TC", "Space Grotesk", sans-serif'

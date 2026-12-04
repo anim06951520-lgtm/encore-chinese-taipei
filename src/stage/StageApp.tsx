@@ -195,7 +195,7 @@ export function StageApp() {
 
       {!started && (
         <div className="stage-start-overlay">
-          <span className="tv-intro-kicker">CH 2026 · 3D INTERACTIVE STAGE</span>
+          <span className="tv-intro-kicker">ENCORE · 3D INTERACTIVE STAGE</span>
           <h1>{stageContent.stageTitle}</h1>
           <p>{stageContent.stageSubtitle}</p>
           <button
