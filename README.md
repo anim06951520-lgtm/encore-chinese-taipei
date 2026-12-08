@@ -3,9 +3,9 @@
 復古電視轉台 × 3D 互動派對舞台展示平台（預留完整共創擴充架構），自動部署於 GitHub Pages。
 
 ### 立即線上體驗
-- 📺 **[打開中華台北安可大舞台（首頁電視大廳 · 預設 CH 2027 巨蛋派對）](https://hh81478072.github.io/encore-chinese-taipei/)**
-- 🏛️ **[獨立開啟：第五屆華仁尾牙・復古司令台場景](https://hh81478072.github.io/encore-chinese-taipei/stage/?scene=rostrum&troupe=all)**
-- 🏟️ **[獨立開啟：3D 巨蛋派對主舞台](https://hh81478072.github.io/encore-chinese-taipei/stage/)**
+- 📺 **[打開中華台北安可大舞台（首頁電視大廳 · 預設 CH 2027 巨蛋派對）](https://anim06951520-lgtm.github.io/encore-chinese-taipei/)**
+- 🏛️ **[獨立開啟：第五屆華仁尾牙・復古司令台場景](https://anim06951520-lgtm.github.io/encore-chinese-taipei/stage/?scene=rostrum&troupe=all)**
+- 🏟️ **[獨立開啟：3D 巨蛋派對主舞台](https://anim06951520-lgtm.github.io/encore-chinese-taipei/stage/)**
 
 ---
 
